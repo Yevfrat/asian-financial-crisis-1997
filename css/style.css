@@ -613,3 +613,44 @@ body.mode-game #panel,body.mode-intro #panel,body.mode-plan #panel,body.mode-sli
 #bottom .btn{white-space:nowrap}
 @media (max-width:480px){#bottom .btn{padding:8px 11px;font-size:15px}#progress .pds{gap:6px}.pd{width:11px;height:11px}}
 .g-title{line-height:1.2}@media (max-width:899px){.g-title{text-shadow:0 0 12px #ffb347,0 3px 0 #7a2400}}
+
+/* ===== v11: новые события финала и все картинки ===== */
+#gamePops{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.g-choice.four{grid-template-columns:repeat(4,1fr)}
+.g-vote .g-choice.three,.g-vote .g-choice.four{width:min(94vw,1000px);gap:1.4vw}
+.g-btn.idk{border-color:#b98cff;box-shadow:0 0 26px #b98cff88;background:linear-gradient(160deg,#221043,#0b0518)}
+.g-btn.hoopb{border-color:#ff8a3d;box-shadow:0 0 26px #ff8a3d88;background:linear-gradient(160deg,#3d1a05,#160a03)}
+.ph.boxed{display:flex;align-items:center;justify-content:center;background:#000}
+.ph .im{width:100%;overflow:hidden}
+.ph img{display:block;width:100%;height:100%;object-fit:cover}
+.g-pop{position:absolute;margin:0;width:min(17vw,25vh,230px);background:#fff;color:#111;border-radius:12px;padding:7px 7px 4px;text-align:center;box-shadow:0 16px 36px #000d,0 0 26px #ffe14d99;--r:6deg;animation:popR .65s cubic-bezier(.2,1.5,.35,1) both}
+.g-pop .ph{aspect-ratio:3/4;overflow:hidden;border-radius:7px;background:#000}
+.g-pop figcaption{font-weight:800;font-size:max(13px,2.2vh);line-height:1.2;padding:5px 2px 3px;text-shadow:none}
+.g-pop.left{left:3vw;top:10vh;--r:-6deg;animation-name:popL}
+.g-pop.right{right:3vw;top:13vh}
+.g-pop.left.low,.g-pop.right.low{top:auto;bottom:3vh}
+.g-pop.nudge{width:min(18vw,27vh,240px);top:6vh}
+.g-pop.nudge figcaption{background:#ffe14d;border-radius:8px;margin-top:5px}
+.g-pop.thrower{left:3vw;bottom:2vh;--r:-4deg;animation-name:popL}
+.g-pop.out{animation:popOut .5s ease-in both}
+@keyframes popR{from{transform:translateX(130%) rotate(35deg)}to{transform:rotate(var(--r))}}
+@keyframes popL{from{transform:translateX(-130%) rotate(-35deg)}to{transform:rotate(var(--r))}}
+@keyframes popOut{to{transform:translateY(70vh) rotate(30deg);opacity:0}}
+.g-ask{display:flex;flex-direction:column;align-items:center;gap:2vh}
+.g-ask h2{margin:0;font-size:min(7vw,10vh);text-shadow:0 0 30px #b98cff,0 4px 16px #000;animation:pop .6s cubic-bezier(.2,1.6,.35,1) both}
+.g-big{margin:0;width:min(34vw,44vh,360px);background:#fff;border-radius:14px;padding:8px;box-shadow:0 20px 50px #000d,0 0 40px #b98cff99;animation:pop .7s .1s cubic-bezier(.2,1.6,.35,1) both}
+.g-big .ph{aspect-ratio:1/1;overflow:hidden;border-radius:8px}
+.g-big figcaption{display:none}
+.g-memes figure{background:none!important;padding:0!important;box-shadow:none!important}
+.g-memes .card{background:#fff;color:#111;border-radius:10px;padding:6px 6px 4px;box-shadow:0 12px 30px #000c,0 0 22px #ffb34766;transition:transform .32s ease}
+.g-memes .card.turn{transform:rotateY(90deg)}
+.g-memes .card .ph{height:min(40vh,20vw);aspect-ratio:auto;width:100%;max-height:none}
+@media (max-width:899px){
+  .g-choice.four{grid-template-columns:1fr 1fr}
+  .g-pop{width:38vw}
+  .g-pop.left{left:3vw;top:4vh}.g-pop.right{right:3vw;top:6vh}
+  .g-pop.nudge{width:40vw;top:20vh}
+  .g-pop.thrower{width:34vw;bottom:9vh}
+  .g-big{width:70vw}
+  .g-memes .card .ph{height:52vw}
+}

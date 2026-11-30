@@ -101,3 +101,12 @@ Tartib: Kirish (Yer yon tomondan, quyosh chiqishi, jamoa ma'lumoti) → Reja (da
 - Reja slaydida (rasm almashganda) davlat bayrog'i hilpirab chiqadi; bayroqlar ro'yxatda, davlat slaydlarida va dashboard sarlavhasida ham bor (`img/flags/`, flag-icons 7.2.3, MIT, S-080).
 - Yakunlardan keyin «Финальное голосование»: «Разнести планету» (atom bomba / meteorit / Dumning qaytishi) yoki «Мир» («Фух… спасибо» → «Хотя… стоп» → baribir portlaydi). Oxirida «СПАСИБО ЗА ВНИМАНИЕ!» va hazil rasmlar. Kod: `js/finale.js`.
 - Hazil rasmlari (`img/memes/`) taqdimot muallifi tomonidan berilgan; ularning mualliflik huquqi va litsenziyasi noma'lum. Rasmni olib tashlash yoki yozuvini o'zgartirish: `js/story.js` → `memes`.
+
+## v11 — yangi hodisalar va qo'shimcha rasmlar
+- Ovoz berishda uchinchi tanlov «Мне всё равно»: qarorni **Pablo** pashshasi qabul qiladi (3D bo'lib uchib keladi, qizil tugmaga qo'nadi).
+- Yangi qurol «Бросок с Луны»: basketbol to'pi Oydan uchib kelib, sekin harakatda uriladi.
+- 9 soniya hech kim ovoz bermasa, haski «Голосуй!» deb chiqadi. Hodisalar paytida reaksiya-rasmlar chetdan uchib chiqadi.
+- «Спасибо за внимание» ekranida 6 ta kartochka navbat bilan almashib, barcha rasmlarni ko'rsatadi.
+- Rasmlar, izohlar va reaksiyalar: `js/story.js` → `memes`, `finale`.
+- Tuzatildi: portlash olovi, chaqmoqlar va to‘lqin halqalari endi Yer oldida ko‘rinadi (avval shar ortida yashirinib qolardi); telefonda sayyora ekranga sig‘adi.
+- Yuborilgan rasmlardan bittasi (haqiqiy bolaning yuzi tushirilgan surat) ataylab qo'shilmadi.

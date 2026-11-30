@@ -1,14 +1,31 @@
-/* Финальный слайд-розыгрыш: «разнести планету» или «мир». Всё понарошку.
-   Своя 3D-сцена: бомба, метеорит, «возвращение Дума», разлёт планеты на осколки,
-   затем «Спасибо за внимание» с мемами из STORY.memes. */
+/* Финальный слайд-розыгрыш. Всё понарошку.
+   Выбор: «разнести» (бомба, метеорит, Дум, бросок с Луны), «мир» или «мне всё равно» (Пабло).
+   Своя 3D-сцена; реакции-картинки и подписи берутся из STORY.memes и STORY.finale. */
 (function () {
   var ST = window.STORY;
-  var box, ui, flashEl, rn, scene, cam, earth, glow, raf = 0, timers = [], tweens = [], clock, finished = false, spinSpeed = .12, alive = false;
+  var box, ui, pops, flashEl, rn, scene, cam, earth, glow, raf = 0, timers = [], tweens = [], clock, finished = false, spinSpeed = .12, alive = false, run = 0, nudgeT = 0;
   function $(s) { return box.querySelector(s); }
   function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
   function rnd(a, b) { return a + Math.random() * (b - a); }
-  /* анимация на dur секунд: fn(доля 0..1, прошло секунд) */
+  /* анимация на dur секунд: fn(доля 0..1, прошло секунд, dt) */
   function tween(dur, fn, done) { tweens.push({ d: dur, t: 0, fn: fn, done: done }); }
+
+  /* ---------- картинки ---------- */
+  function meme(id) { return ST.memes.filter(function (m) { return m.id === id; })[0]; }
+  /* содержимое карточки: рамка 3:4, внутри картинка со своей обрезкой */
+  function inner(m, caption) {
+    var img = '<img src="' + m.file + '" alt="" style="' + (m.fit ? "object-fit:" + m.fit + ";" : "") + (m.pos ? "object-position:" + m.pos : "") + '">';
+    var ph = m.ratio ? '<div class="ph boxed"><div class="im" style="aspect-ratio:' + m.ratio + '">' + img + '</div></div>' : '<div class="ph">' + img + '</div>';
+    return ph + '<figcaption>' + caption + '</figcaption>';
+  }
+  /* карточка-реакция, вылетающая сбоку */
+  function pop(id, caption, side, ms) {
+    var m = meme(id); if (!m || !pops) return;
+    var f = document.createElement("figure"); f.className = "g-pop " + side; f.innerHTML = inner(m, caption); pops.appendChild(f);
+    later(function () { f.classList.add("out"); later(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 500); }, ms || 2600);
+  }
+  function runPops(key) { (ST.finale.pops[key] || []).forEach(function (p) { later(function () { pop(p[0], p[3], p[1]); }, p[2]); }); }
+  function clearPops() { if (pops) pops.innerHTML = ""; }
 
   /* ---------- текстуры и вспомогательные объекты ---------- */
   function radial(stops) {
@@ -24,8 +41,8 @@
       blue: radial([[0, "rgba(120,190,255,.55)"], [.62, "rgba(60,150,255,.35)"], [1, "rgba(30,90,255,0)"]])
     };
   }
-  function sprite(tex, size, additive, color) {
-    var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, color: color === undefined ? 0xffffff : color }));
+  function sprite(tex, size, additive, color, onTop) {   // onTop: эффект у самой поверхности, шар не должен его «срезать»
+    var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: !onTop, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, color: color === undefined ? 0xffffff : color }));
     s.scale.set(size, size, 1); scene.add(s); return s;
   }
   function drop(o) { scene.remove(o); if (o.material) o.material.dispose(); if (o.geometry) o.geometry.dispose(); }
@@ -35,7 +52,7 @@
   }
   function shake(ms) { box.classList.add("shake"); later(function () { box.classList.remove("shake"); }, ms || 700); }
   function ring(pos, color, to, dur) {
-    var m = new THREE.Mesh(new THREE.RingGeometry(.93, 1, 96), new THREE.MeshBasicMaterial({ color: color, transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+    var m = new THREE.Mesh(new THREE.RingGeometry(.93, 1, 96), new THREE.MeshBasicMaterial({ color: color, transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
     m.position.copy(pos); m.lookAt(cam.position); scene.add(m);
     tween(dur, function (k) { var s = .05 + to * (1 - Math.pow(1 - k, 3)); m.scale.set(s, s, s); m.material.opacity = 1 - k; }, function () { drop(m); });
   }
@@ -48,6 +65,7 @@
     makeTextures();
     var real = EarthReal.create(window.innerWidth < 700);
     earth = real.mesh; earth.visible = true; earth.material.depthWrite = true; earth.userData.uni = real.uniforms;
+    earth.renderOrder = -1;   // планета рисуется первой, иначе она закрывает огонь, молнии и муху перед собой
     real.uniforms.uK.value = 1; real.uniforms.uSunDir.value.set(-.65, .45, .62);
     earth.rotation.y = -200 * Math.PI / 180; scene.add(earth);
     glow = sprite(TX.blue, 3.25, true); glow.position.set(0, 0, -.6);
@@ -57,12 +75,15 @@
   }
   function resize() {
     if (!rn) return; var w = box.clientWidth, h = box.clientHeight; if (!w || !h) return;
-    rn.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+    rn.setSize(w, h, false); cam.aspect = w / h;
+    // на узком экране расширяем обзор, чтобы планета помещалась по ширине
+    cam.fov = cam.aspect < .8 ? Math.min(75, 2 * Math.atan(1.35 / (4.5 * cam.aspect)) * 180 / Math.PI) : 45;
+    cam.updateProjectionMatrix();
   }
   window.addEventListener("resize", resize);
   function loop() {
     if (!alive) return; raf = requestAnimationFrame(loop);
-    var dt = Math.min(clock.getDelta(), .08), t = clock.elapsedTime;
+    var dt = Math.min(clock.getDelta(), .2), t = clock.elapsedTime;   // на слабых устройствах анимации не отстают от подписей
     if (earth.visible) { earth.rotation.y += dt * spinSpeed; earth.userData.uni.uT.value = t; }
     for (var i = tweens.length - 1; i >= 0; i--) {
       var w = tweens[i]; w.t += dt; var k = Math.min(w.t / w.d, 1); w.fn(k, w.t, dt);
@@ -131,7 +152,7 @@
     later(after, 2300);
   }
 
-  /* ---------- три способа ---------- */
+  /* ---------- способы разрушения ---------- */
   var HIT = new THREE.Vector3(-.12, .42, .9).normalize();
   function bomb(done) {
     var g = new THREE.Group();
@@ -150,13 +171,13 @@
   }
   function mushroom(done) {
     flash("#fff6d8", 1100); shake(900); ring(HIT.clone().multiplyScalar(1.04), 0xffd27a, 1.5, 1.4);
-    var up = new THREE.Vector3(0, 1, 0), base = HIT.clone().multiplyScalar(1.0), parts = [], i;
+    var base = HIT.clone().multiplyScalar(1.0), parts = [], i;
     var hot = new THREE.Color(0xffe0a0), mid = new THREE.Color(0xff6a1a), cold = new THREE.Color(0x6b5a52);
     for (i = 0; i < 150; i++) {
       var cap = i > 50, a = rnd(0, Math.PI * 2), rr = cap ? Math.sqrt(Math.random()) * .55 : rnd(0, .08), h = cap ? .82 + rnd(-.13, .15) * (1 - rr) : rnd(0, .8);
-      var s = sprite(TX.smoke, .1, false, 0xffe0a0); parts.push({ s: s, a: a, r: rr, h: h, size: cap ? rnd(.2, .38) : rnd(.13, .22), cap: cap, shade: rnd(.55, 1.2) });
+      var s = sprite(TX.smoke, .1, false, 0xffe0a0, true); parts.push({ s: s, a: a, r: rr, h: h, size: cap ? rnd(.2, .38) : rnd(.13, .22), cap: cap, shade: rnd(.55, 1.2) });
     }
-    var core = sprite(TX.fire, .3, true); core.position.copy(base);
+    var core = sprite(TX.fire, .3, true, 0xffffff, true); core.position.copy(base);
     tween(2.7, function (k) {
       var rise = 1 - Math.pow(1 - Math.min(k * 1.35, 1), 3);
       parts.forEach(function (p) {
@@ -191,7 +212,7 @@
       }
     }, function () {
       drop(rock); drop(halo); say(""); flash("#ffd9a0", 700); shake(700); ring(HIT.clone().multiplyScalar(1.04), 0xff7a2a, 1.7, .9);
-      var crater = sprite(TX.fire, .2, true); crater.position.copy(HIT.clone().multiplyScalar(1.07));
+      var crater = sprite(TX.fire, .2, true, 0xffffff, true); crater.position.copy(HIT.clone().multiplyScalar(1.07));
       tween(.9, function (k) { var z = .2 + 1.7 * k; crater.scale.set(z, z, 1); }, function () { drop(crater); explode(done); });
     });
   }
@@ -211,14 +232,94 @@
           var to = new THREE.Vector3(rnd(-.75, .75), rnd(-.35, .85), rnd(.55, 1)).normalize().multiplyScalar(1.02), base = [], s;
           for (s = 0; s <= 10; s++) { var q = s / 10, v = top.clone().lerp(to, q); if (s > 0 && s < 10) v.add(new THREE.Vector3(rnd(-.11, .11), rnd(-.07, .07), rnd(-.05, .05))); base.push(v); }
           [0, .008, -.008].forEach(function (off) {
-            var l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(base.map(function (v) { return v.clone().add(new THREE.Vector3(off, off, 0)); })), new THREE.LineBasicMaterial({ color: off ? 0x38ff5c : 0xe8ffe8, transparent: true, blending: THREE.AdditiveBlending }));
+            var l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(base.map(function (v) { return v.clone().add(new THREE.Vector3(off, off, 0)); })), new THREE.LineBasicMaterial({ color: off ? 0x38ff5c : 0xe8ffe8, transparent: true, depthTest: false, blending: THREE.AdditiveBlending }));
             scene.add(l); bolts.push(l);
           });
-          var hit = sprite(TX.green, .22, true); hit.position.copy(to); bolts.push(hit);
+          var hit = sprite(TX.green, .22, true, 0xffffff, true); hit.position.copy(to); bolts.push(hit);
         }
         if (Math.random() < .4) flash("#2cff58", 160);
       }
     }, function () { bolts.forEach(drop); drop(portal); drop(eye); earth.position.set(0, 0, 0); box.classList.remove("doom"); say(""); explode(done); });
+  }
+
+  /* новое событие: трёхочковый бросок с Луны */
+  function ballTexture() {
+    var c = document.createElement("canvas"); c.width = 512; c.height = 256; var x = c.getContext("2d"), i;
+    x.fillStyle = "#e0701f"; x.fillRect(0, 0, 512, 256);
+    for (i = 0; i < 2600; i++) { x.fillStyle = "rgba(90,35,5," + rnd(.1, .35) + ")"; x.fillRect(rnd(0, 512), rnd(0, 256), 2, 2); }
+    x.strokeStyle = "#1c0d04"; x.lineWidth = 7; x.beginPath(); x.moveTo(0, 128); x.lineTo(512, 128);
+    [2, 256, 510].forEach(function (px) { x.moveTo(px, 0); x.lineTo(px, 256); });
+    [128, 384].forEach(function (cx) { [-1, 1].forEach(function (dir) { x.moveTo(cx, 0); for (var y = 0; y <= 256; y += 8) x.lineTo(cx + dir * 74 * Math.sin(y / 256 * Math.PI), y); }); });
+    x.stroke(); return new THREE.CanvasTexture(c);
+  }
+  function hoop(done) {
+    var m = meme("curry"), f = document.createElement("figure"); f.className = "g-pop thrower"; if (m) { f.innerHTML = inner(m, "Карри бросает с Луны!"); pops.appendChild(f); }
+    say('<div class="g-shout orange">БРОСОК С ЛУНЫ…</div>');
+    var lamp = new THREE.DirectionalLight(0xffffff, .85); lamp.position.set(-2, 3, 4); var amb = new THREE.AmbientLight(0xffffff, .55); scene.add(lamp); scene.add(amb);
+    var ball = new THREE.Mesh(new THREE.SphereGeometry(.2, 32, 24), new THREE.MeshLambertMaterial({ map: ballTexture() }));
+    var wide = Math.min(1, cam.aspect / 1.7);   // на узком экране мяч не должен улетать далеко за край
+    var a = new THREE.Vector3(-2.15 * wide, .05, 1.2), b = new THREE.Vector3(-1.1 * wide, 1.6, 1.7), c = HIT.clone().multiplyScalar(1.17), acc = 0, slow = false;
+    ball.position.copy(a); scene.add(ball);
+    later(function () {
+      tween(3.2, function (k, t, dt) {
+        var e = Math.sin(k * Math.PI / 2), u = 1 - e;   // к концу — «замедленная съёмка»
+        ball.position.set(u * u * a.x + 2 * u * e * b.x + e * e * c.x, u * u * a.y + 2 * u * e * b.y + e * e * c.y, u * u * a.z + 2 * u * e * b.z + e * e * c.z);
+        ball.rotation.x -= dt * 9 * (1 - k * .75);
+        if (!slow && k > .55) { slow = true; say('<div class="g-shout orange">ДЕРЖИМ ДЫХАНИЕ…</div>'); }
+        acc += dt; if (acc > .05) { acc = 0; (function () { var tr = sprite(TX.fire, .22, true); tr.material.opacity = .5; tr.position.copy(ball.position); tween(.45, function (q) { tr.material.opacity = .5 * (1 - q); }, function () { drop(tr); }); })(); }
+      }, function () {
+        drop(ball); scene.remove(lamp); scene.remove(amb); if (f.parentNode) f.classList.add("out");
+        say('<div class="g-shout red huge">ТРЁХОЧКОВЫЙ!<small>🏀</small></div>'); flash("#ffd9a0", 700); shake(800); ring(HIT.clone().multiplyScalar(1.04), 0xff9a2a, 1.7, .9);
+        later(function () { say(""); explode(done); }, 900);
+      });
+    }, 900);
+  }
+
+  /* новое событие: «мне всё равно» → решает муха Пабло */
+  function flyTexture(cb) {
+    var m = meme("pablo"), img = new Image(), session = run;
+    function fallback() {
+      var c = document.createElement("canvas"); c.width = c.height = 256; var x = c.getContext("2d");
+      x.font = "200px serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("🪰", 128, 140); cb(new THREE.CanvasTexture(c), 1);
+    }
+    img.onload = function () {
+      if (session !== run) return;
+      try {   // вырезаем муху из белого фона
+        var w = img.naturalWidth, h = img.naturalHeight, sx = w * .23, sy = h * .12, sw = w * .52, sh = h * .45;
+        var c = document.createElement("canvas"); c.width = 384; c.height = Math.round(384 * sh / sw);
+        var x = c.getContext("2d"); x.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+        var d = x.getImageData(0, 0, c.width, c.height), p = d.data, i, v;
+        for (i = 0; i < p.length; i += 4) { v = Math.min(p[i], p[i + 1], p[i + 2]); p[i + 3] = v > 236 ? 0 : v > 196 ? Math.round((236 - v) / 40 * 255) : 255; }
+        x.putImageData(d, 0, 0); cb(new THREE.CanvasTexture(c), c.height / c.width);
+      } catch (e) { fallback(); }
+    };
+    img.onerror = function () { if (session === run) fallback(); };
+    img.src = m ? m.file : "";
+  }
+  function pablo(done) {
+    function big(id, title) { var m = meme(id); say('<div class="g-ask"><h2>' + title + '</h2>' + (m ? '<figure class="g-big">' + inner(m, "") + '</figure>' : "") + '</div>'); }
+    box.classList.add("dark"); spinSpeed = .03;
+    big("confused", "Всё равно?! Серьёзно?");
+    later(function () { say('<div class="g-peace think"><h2>Тогда решать будет…</h2><div class="g-think">🥁<i>.</i><i>.</i><i>.</i></div></div>'); }, 2400);
+    later(function () { big("pablo", "ПАБЛО!"); flash("#fff", 500); shake(500); }, 4600);
+    later(function () {
+      box.classList.remove("dark"); say('<div class="g-shout orange">БЗ-З-З-З… ПАБЛО ЛЕТИТ!</div>'); runPops("pablo");
+      flyTexture(function (tex, ratio) {
+        var halo = sprite(TX.smoke, 1.4, true); halo.material.opacity = .4;
+        var fly = sprite(tex, 1, false);
+        function place(x, y, z, size, t) {
+          fly.position.set(x, y, z); fly.scale.set(size, size * ratio, 1); fly.material.rotation = Math.sin(t * 11) * .22;
+          halo.position.set(x, y, z - .06); halo.scale.set(size * 1.25, size * 1.25 * ratio + .2, 1);
+        }
+        tween(4.4, function (k, t) {
+          var r = 2.7 * (1 - k), g = k * Math.PI * 4.2 + .4;
+          place(Math.cos(g) * r + Math.sin(t * 23) * .05, .15 + Math.sin(g * 1.6) * r * .45 + Math.cos(t * 31) * .04, 1.35 + Math.sin(g) * .25 * (1 - k), .75 + .25 * k, t);
+        }, function () {
+          say('<div class="g-shout red">ПАБЛО СЕЛ НА КРАСНУЮ КНОПКУ! 🔴</div>');
+          tween(1.7, function (k, t) { place(Math.sin(t * 40) * .015, .15, 1.35, 1 + 2.3 * k * k, t); }, function () { drop(fly); drop(halo); say(""); explode(done); });
+        });
+      });
+    }, 6400);
   }
 
   /* ---------- экраны ---------- */
@@ -226,11 +327,13 @@
   function choice() {
     finished = false; document.body.classList.remove("g-done");
     say('<div class="g-vote"><div class="g-head"><div class="g-kicker">Финальное голосование</div><h2>Судьба планеты — в ваших руках!</h2></div>' +
-      '<div class="g-choice"><button class="g-btn bad" data-a="menu">💥<b>Разнести планету</b></button><button class="g-btn good" data-a="peace">🕊️<b>Мир во всём мире</b></button></div></div>');
+      '<div class="g-choice three"><button class="g-btn bad" data-a="menu">💥<b>Разнести планету</b></button><button class="g-btn good" data-a="peace">🕊️<b>Мир во всём мире</b></button><button class="g-btn idk" data-a="pablo">🤷<b>Мне всё равно</b></button></div></div>');
+    // если никто не голосует — напоминание
+    clearTimeout(nudgeT); nudgeT = setTimeout(function () { var n = ST.finale.nudge; if (box && ui.querySelector("[data-a=menu]")) pop(n[0], n[1], "right nudge", 600000); }, 9000);   // висит, пока не проголосуют
   }
   function weapons() {
     say('<div class="g-vote"><div class="g-head"><div class="g-kicker">Режим разрушения включён 😈</div><h2>Чем будем разносить?</h2></div>' +
-      '<div class="g-choice three"><button class="g-btn bad" data-a="bomb">☢️<b>Атомная бомба</b></button><button class="g-btn warm" data-a="meteor">☄️<b>Метеорит</b></button><button class="g-btn doomb" data-a="doom">🦹<b>Возвращение Дума</b></button></div>' +
+      '<div class="g-choice four"><button class="g-btn bad" data-a="bomb">☢️<b>Атомная бомба</b></button><button class="g-btn warm" data-a="meteor">☄️<b>Метеорит</b></button><button class="g-btn doomb" data-a="doom">🦹<b>Возвращение Дума</b></button><button class="g-btn hoopb" data-a="hoop">🏀<b>Бросок с Луны</b></button></div>' +
       '<button class="btn small g-back" data-a="back">← Передумать</button></div>');
   }
   function floaters(list) {
@@ -243,35 +346,59 @@
     spinSpeed = .35; glow.material.color.setRGB(.75, 1.25, 1);
     later(function () {
       say('<div class="g-peace think"><h2>Хотя… стоп.</h2><div class="g-think">🤔<i>.</i><i>.</i><i>.</i></div></div>'); box.classList.add("dark"); spinSpeed = .02; glow.material.color.setRGB(1, .55, .45);
-      tween(2.7, function (k) { cam.position.z = 4.5 - 1.1 * k * k; });
+      runPops("think"); tween(2.7, function (k) { cam.position.z = 4.5 - 1.1 * k * k; });
     }, 3400);
-    later(function () { say('<div class="g-shout red huge">ВСЁ РАВНО ВЗОРВУ!<small>😈</small></div>'); shake(1200); flash("#ff2a2a", 500); }, 6400);
-    later(function () { box.classList.remove("dark"); tween(.8, function (k) { cam.position.z = 3.4 + 1.1 * k; }); (Math.random() < .5 ? meteor : bomb)(function () { end("peace"); }); }, 8300);
+    later(function () { say('<div class="g-shout red huge">ВСЁ РАВНО ВЗОРВУ!<small>😈</small></div>'); shake(1200); flash("#ff2a2a", 500); runPops("blow"); }, 6600);
+    later(function () {
+      box.classList.remove("dark"); clearPops(); tween(.8, function (k) { cam.position.z = 3.4 + 1.1 * k; });
+      [meteor, bomb, hoop][Math.floor(Math.random() * 3)](function () { end("peace"); });
+    }, 9000);
   }
+  /* «Спасибо за внимание»: шесть карточек, по очереди сменяющихся, пока не покажутся все картинки */
   function end(kind) {
-    finished = true; document.body.classList.add("g-done");
-    var set = ST.finale[kind];
-    var figs = ST.memes.map(function (m, i) {
-      return '<figure style="--d:' + i + ';--r:' + ((i % 2 ? 1 : -1) * (2 + (i * 1.7) % 4)).toFixed(1) + 'deg"><div class="ph"' + (m.ratio ? ' style="aspect-ratio:' + m.ratio + '"' : "") + '><img src="' + m.file + '" alt="' + m[kind] + '"></div><figcaption>' + m[kind] + '</figcaption></figure>';
+    finished = true; document.body.classList.add("g-done"); clearPops();
+    var set = ST.finale[kind] || ST.finale.destroy;
+    function cap(m) { return m[kind] || m.destroy; }
+    var pool = ST.memes.slice(), i, j, t;
+    for (i = pool.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+    var lead = { hoop: "curry", pablo: "pablo" }[kind];
+    if (lead) pool.sort(function (x, y) { return (y.id === lead) - (x.id === lead); });
+    var N = Math.min(6, pool.length), shown = pool.slice(0, N);
+    if (lead && N > 2) { t = shown[0]; shown[0] = shown[2]; shown[2] = t; }   // картинка события — ближе к центру, меняется позже
+    var figs = shown.map(function (m, i) {
+      return '<figure style="--d:' + i + ';--r:' + ((i % 2 ? 1 : -1) * (2 + (i * 1.7) % 4)).toFixed(1) + 'deg"><div class="card">' + inner(m, cap(m)) + '</div></figure>';
     }).join("");
-    say('<div class="g-end"><h2 class="g-title">СПАСИБО ЗА ВНИМАНИЕ!</h2><p class="g-punch">' + set.punch + '</p><div class="g-memes n' + ST.memes.length + '">' + figs + '</div>' +
+    say('<div class="g-end"><h2 class="g-title">СПАСИБО ЗА ВНИМАНИЕ!</h2><p class="g-punch">' + set.punch + '</p><div class="g-memes">' + figs + '</div>' +
       '<div class="g-ticker"><span>' + set.ticker.concat(set.ticker).join(" ✦ ") + '</span></div>' +
       '<div class="g-btns"><button class="btn" data-a="again">↺ Голосовать ещё раз</button><button class="btn primary" data-a="home">В начало</button></div></div>');
     box.classList.add("ended");
+    var order = [0, 3, 1, 4, 2, 5], turn = 0, next = N;
+    if (pool.length > N) (function rotate() {
+      later(function () {
+        var cards = ui.querySelectorAll(".g-memes .card"); if (!cards.length) return;
+        var slot = order[turn++ % order.length] % N, m = pool[next++ % pool.length];
+        while (shown.indexOf(m) >= 0) m = pool[next++ % pool.length];
+        shown[slot] = m; var el = cards[slot]; el.classList.add("turn");
+        later(function () { el.innerHTML = inner(m, cap(m)); el.classList.remove("turn"); }, 330);
+        rotate();
+      }, turn ? 1400 : 4200);
+    })();
   }
   /* заново собрать планету после взрыва */
-  function reset() {
-    timers.forEach(clearTimeout); timers = []; tweens = []; box.className = ""; spinSpeed = .12;
-    teardown(); setup();
-  }
+  function halt() { run++; clearTimeout(nudgeT); timers.forEach(clearTimeout); timers = []; tweens = []; }
+  function reset() { halt(); clearPops(); box.className = ""; spinSpeed = .12; teardown(); setup(); }
   function act(a) {
+    clearTimeout(nudgeT); clearPops();
     if (a === "menu") weapons();
     else if (a === "back") choice();
     else if (a === "again") { reset(); choice(); }
     else if (a === "home") window.__app.goIntro();
-    else if (window.REDUCED) end(a === "peace" ? "peace" : "destroy");
+    else if (window.REDUCED) end(a === "peace" || a === "pablo" || a === "hoop" ? a : "destroy");
     else if (a === "peace") peace();
-    else if (a === "bomb" || a === "meteor" || a === "doom") { say(""); ({ bomb: bomb, meteor: meteor, doom: doom })[a](function () { end("destroy"); }); }
+    else if (a === "pablo") pablo(function () { end("pablo"); });
+    else if (a === "bomb" || a === "meteor" || a === "doom" || a === "hoop") {
+      say(""); runPops(a); ({ bomb: bomb, meteor: meteor, doom: doom, hoop: hoop })[a](function () { end(a === "hoop" ? "hoop" : "destroy"); });
+    }
   }
   function teardown() {
     alive = false; cancelAnimationFrame(raf);
@@ -283,15 +410,15 @@
     start: function () {
       this.stop();
       box = document.getElementById("game"); box.hidden = false; box.className = "";
-      box.innerHTML = '<div id="gameFlash"></div><div id="gameUI"></div>'; ui = $("#gameUI"); flashEl = $("#gameFlash");
+      box.innerHTML = '<div id="gameFlash"></div><div id="gameUI"></div><div id="gamePops"></div>'; ui = $("#gameUI"); pops = $("#gamePops"); flashEl = $("#gameFlash");
       box.onclick = function (e) { var b = e.target.closest("[data-a]"); if (b) act(b.getAttribute("data-a")); };
       window.Globe.paused = true; spinSpeed = .12; setup(); choice();
       ST.memes.forEach(function (m) { new Image().src = m.file; });
     },
     stop: function () {
       if (!box) return;
-      timers.forEach(clearTimeout); timers = []; tweens = []; teardown(); finished = false;
-      box.innerHTML = ""; box.hidden = true; box.className = ""; box = null;
+      halt(); teardown(); finished = false;
+      box.innerHTML = ""; box.hidden = true; box.className = ""; box = null; ui = pops = null;
       window.Globe.paused = false; document.body.classList.remove("g-done");
     },
     done: function () { return finished; }
