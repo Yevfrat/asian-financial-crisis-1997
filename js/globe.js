@@ -169,15 +169,15 @@
       } else oc.update();
       if (!REDUCED) {
         G.arcs.forEach(function (a) { a.t = (a.t + dt * .15) % 1; a.dot.position.copy(a.curve.getPoint(a.t)); });
-        D.order.forEach(function (k, i) { var r = G.cities[k].ring; var s = (1 + .25 * Math.sin(t * 2 + i)) * (G._near ? .12 : 1); r.scale.set(s, s, s); });
+        D.order.forEach(function (k, i) { var r = G.cities[k].ring; var s = (1 + .25 * Math.sin(t * 2 + i)) * (G._near ? .4 : 1); r.scale.set(s, s, s); });
       }
-      var near = !!G.cur && cam.position.length() < 3.3;
+      var near = !!G.cur && cam.position.length() < 3.39;
       if (near !== G._near) {
         G._near = near;
-        G.labels.forEach(function (l) { l.visible = !near || l.userData.key === G.cur; l.scale.set(near ? .13 : .62, near ? .033 : .155, 1); });
+        G.labels.forEach(function (l) { l.visible = !near || l.userData.key === G.cur; l.scale.set(near ? .34 : .62, near ? .085 : .155, 1); });
         G.arcLines.forEach(function (l) { l.visible = !near; }); G.arcs.forEach(function (a) { a.dot.visible = !near; });
-        D.order.forEach(function (k) { G.cities[k].mesh.scale.setScalar(near ? .12 : 1); G.cities[k].ring.visible = true; });
-        G.extraM.forEach(function (m) { m.scale.setScalar(near ? .2 : 1); });
+        D.order.forEach(function (k) { G.cities[k].mesh.scale.setScalar(near ? .4 : 1); G.cities[k].ring.visible = true; });
+        G.extraM.forEach(function (m) { m.scale.setScalar(near ? .5 : 1); });
       }
       rn.render(scene, cam);
     }
@@ -188,7 +188,7 @@
   G.flyTo = function (key, done, opts) {
     var c = G.cities[key]; if (!c) return;
     opts = opts || {};
-    G.cur = key; G.paint(key); G.oc.autoRotate = false; G.oc.enabled = false;
+    G.cur = key; G.paint(key); G.oc.autoRotate = false; G.oc.enabled = false; G.oc.enableZoom = false;
     var to = opts.lat !== undefined ? ll(opts.lat, opts.lon, 1).normalize() : c.pos.clone().normalize();
     var r1 = opts.r1 || (G.cam.aspect > 1.5 ? 1.9 : 2.6);
     if (REDUCED) { G.cam.position.copy(to.clone().multiplyScalar(r1)); G.cam.lookAt(0, 0, 0); if (done) done(); return; }
@@ -198,13 +198,9 @@
   G.focusOn = function (k, done) {
     var R = (window.REGIONS || {})[k] || [], x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     R.forEach(function (g) { g.r.forEach(function (r) { for (var i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); } }); });
-    var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rad = Math.PI / 180;
-    var w = (x1 - x0) * Math.cos(cy * rad) * rad, h = (y1 - y0) * rad;
-    var asp = (.295 * (window.Dash && Dash.dw ? Dash.dw : 1600)) / (800 - 118);
-    var th = Math.tan(22.5 * rad), tw = Math.tan(Math.atan(th * asp));
-    var d = 1 + Math.max(w * 1.75 / (2 * tw), h * 1.75 / (2 * th));
-    d = Math.max(1.4, Math.min(d, 3.2));
-    G.flyTo(k, function () { G.oc.enabled = true; if (done) done(); }, { lat: cy, lon: cx, r1: d });
+    /* глобус виден целиком, страна повёрнута к зрителю; приблизить можно колесом мыши */
+    G.flyTo(k, function () { G.oc.enabled = true; G.oc.enableZoom = true; G.oc.minDistance = 1.5; G.oc.maxDistance = 3.4; if (done) done(); },
+      { lat: (y0 + y1) / 2, lon: (x0 + x1) / 2, r1: 2.78 });
   };
   /* регионы (admin-1) на самом глобусе */
   G.clearRegions = function () {
@@ -236,7 +232,7 @@
     (G.regMats || []).forEach(function (m, i) { if (hues[i] !== undefined) m.color.setHSL(hues[i] / 360, .95, .52); });
   };
   G.flyHome = function (asia) {
-    G.cur = null; G.paint(null); G.oc.enabled = true; G.oc.autoRotate = !REDUCED && !asia;
+    G.cur = null; G.paint(null); G.oc.enabled = true; G.oc.enableZoom = false; G.oc.minDistance = 0; G.oc.maxDistance = Infinity; G.oc.autoRotate = !REDUCED && !asia;
     var to = ll(18, 112, 1).normalize();
     if (asia) { to = ll(14, 114, 1).normalize(); to.y += .25; to.normalize(); }
     if (REDUCED) { G.cam.position.copy(to.clone().multiplyScalar(3.4)); G.cam.lookAt(0, 0, 0); return; }

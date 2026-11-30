@@ -344,3 +344,41 @@ body.dash #globeHud{display:none}
 /* v6: ширина дашборда подстраивается под окно, глобус шире */
 .gTop{left:36.5%!important;width:29.5%!important}
 #flowStrip{left:36.5%!important;width:29.5%!important}
+
+/* ===== v7: весь глобус без рамки, панели по бокам ===== */
+body.dash #globeWrap,body.dash.mode-country #globeWrap{border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important}
+.gTop{left:30%!important;width:40%!important;top:2px!important}
+#flowStrip{left:30%!important;width:40%!important;height:94px!important}
+#dp-gdp .pb{flex-direction:row;gap:8px}
+#dp-gdp .dch{min-width:0}
+#dp-time{padding:6px 12px}
+#dp-time h4{display:none}
+#dp-time .pb{flex-direction:row;align-items:center;gap:14px}
+#dp-time:hover .pb{flex-wrap:wrap;align-content:center}
+#dp-time .dDate{white-space:nowrap;min-width:160px}
+#dp-time .dVal{min-width:86px;text-align:center}
+#dp-time:hover .dVal{font-size:36px!important}
+#dp-time .dLab{display:none}
+#dp-time .dCtl{flex:1;margin:0;min-width:140px}
+#dp-time .ex{width:100%;font-size:14px}
+#dp-time .ex p{margin:0}
+#dp-events .tl-title{white-space:nowrap}
+#dp-events:hover .tl-title{white-space:normal}
+#dp-country .tile .tv{height:44px}
+#dp-country .tile svg{width:44px;height:44px}
+#dp-country .tank{width:26px;height:44px}
+#dp-country .tile .tn{font-size:21px}
+#dp-country .banner{min-height:64px}
+#dp-country:hover .tile .tv{height:90px}
+#dp-country:hover .tile svg{width:86px;height:86px}
+#dp-country:hover .tank{width:46px;height:84px}
+#dp-country:hover .tile .tn{font-size:32px}
+#dp-events .tl-btn{display:flex;gap:10px;align-items:baseline;min-width:0}
+#dp-events .tl-date{white-space:nowrap;min-width:104px}
+#dp-events .tl-title{overflow:hidden;text-overflow:ellipsis;min-width:0}
+#dp-events .tl-item{margin-bottom:4px}
+#dp-sol .sol{padding:4px 10px;margin-bottom:4px}
+#dp-heroes .pf{width:52px;height:52px}
+#dp-heroes .hero b{display:none}
+#dp-heroes:hover .hero b{display:block}
+#dp-heroes:hover .pf{width:92px;height:92px}

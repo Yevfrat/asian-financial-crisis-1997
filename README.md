@@ -79,3 +79,7 @@ Belgilangan (bitta manba yoki manbalar farqi — saytda ko'rsatilgan):
 - Globus endi markaziy ramka ichida, panellar ustiga chiqmaydi; tanlangan davlat viloyatlari globusning o'zida (3D, rangli) ko'rinadi. Globus ustidagi 1–6 tugmalari yoki globusdagi davlat bosilishi boshqa davlatga o'tkazadi.
 - Xarita ustiga borganda kattalashish olib tashlandi. Panellar ustiga borganda kattalashish saqlandi.
 - Barcha diagrammalar (YaIM, kurs, 3D-simulyator + natijalar) siqilgan holatda ham ko'rinib turadi.
+
+## v7 (joriy ko'rinish)
+- Davlat tanlanganda butun globus ramkasiz ko'rinadi, tanlangan davlat tomonga buriladi, viloyatlari globusning o'zida rangli. G'ildirak bilan yaqinlashtirish, sudrab aylantirish mumkin.
+- Panellar globusning ikki yonida; vaqt boshqaruvi va mexanizm sxemasi globus ostida. (v5 dagi «markaziy ramka» olib tashlandi.)

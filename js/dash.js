@@ -14,8 +14,8 @@
     var top = 54 + (H - 800 * s) / 2, root = $("#dash"), st = document.documentElement.style;
     window.Dash.scale = s; window.Dash.dw = DW;
     root.style.width = DW + "px"; root.style.left = "0px"; root.style.top = top + "px"; root.style.transform = "scale(" + s + ")";
-    st.setProperty("--gl", (.365 * W) + "px"); st.setProperty("--gt", top + "px");
-    st.setProperty("--gw", (.295 * W) + "px"); st.setProperty("--gh", ((800 - 118) * s) + "px");
+    st.setProperty("--gl", "0px"); st.setProperty("--gt", (top + 40 * s) + "px");
+    st.setProperty("--gw", W + "px"); st.setProperty("--gh", (590 * s) + "px");
   }
   window.addEventListener("resize", function () { if (window.Dash.mounted) layout(); });
 
@@ -47,9 +47,9 @@
 
   /* ---------- панели ---------- */
   var RECTS = {
-    country: [1, 2, 22.5, 36, 1, 2, 46, 70], heroes: [1, 40, 22.5, 16, 1, 26, 56, 70], gdp: [1, 58, 22.5, 40, 1, 30, 58, 68],
-    time: [24.5, 2, 11, 25, 24.5, 2, 34, 42], events: [24.5, 29, 11, 69, 24.5, 12, 36, 86],
-    fx: [67, 2, 32, 22, 36, 2, 63, 56], sim: [67, 26, 32, 48, 36, 16, 63, 82], sol: [67, 76, 32, 22, 38, 30, 61, 68]
+    country: [1, 2, 28, 33, 1, 2, 48, 70], events: [1, 36.5, 28, 36, 1, 12, 40, 86], gdp: [1, 74, 28, 24, 1, 32, 60, 66],
+    time: [31, 77.5, 38, 9.5, 31, 69, 38, 18],
+    fx: [71, 2, 28, 24, 36, 2, 63, 56], sim: [71, 27.5, 28, 40, 36, 16, 63, 82], heroes: [71, 68.5, 28, 13.5, 42, 26, 57, 70], sol: [71, 83, 28, 15, 38, 30, 61, 68]
   };
   function panel(id, title, html) {
     var r = RECTS[id], st = "--l:" + r[0] + "%;--t:" + r[1] + "%;--w:" + r[2] + "%;--h:" + r[3] + "%;--el:" + r[4] + "%;--et:" + r[5] + "%;--ew:" + r[6] + "%;--eh:" + r[7] + "%";
