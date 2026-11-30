@@ -15,6 +15,7 @@
   function credit(k) { var p = (window.IMG || {})[k]; return p && p.sid ? '<a href="#" class="cr bdcr" data-sid="' + p.sid + '" title="Автор и лицензия фото">©</a>' : ""; }
   function body(html, cls) { $("#showBody").innerHTML = '<div class="sh ' + cls + '">' + html + '</div>'; }
   function stageSide(o) { var f = Globe.sideFrame(); for (var k in o) f[k] = o[k]; Globe.stage(f); }
+  function stageIntro(o) { var f = Globe.introFrame(); for (var k in o) f[k] = o[k]; Globe.stage(f); }
 
   var Show = {
     hide: function () { clearInterval(timer); timer = 0; $("#showBody").innerHTML = ""; backdrop(null); },
@@ -27,7 +28,7 @@
       body('<h1 class="in"' + d(0) + '>Азиатский<br>финансовый кризис<br><em>1997–1998</em></h1>' +
         '<div class="meta in"' + d(2) + '><div><small>Команда</small><b>' + (t.name || "—") + '</b></div><div><small>Группа</small><b>' + (t.group || "—") + '</b></div></div>' +
         '<p class="topic in"' + d(3) + '><small>Тема</small>' + t.topic + '</p><ul class="team">' + rows + '</ul>', "s-intro");
-      stageSide({ marks: "none", sun: true, spin: .35, lat: 12, lon: 100, dur: 2.2 });
+      stageIntro({ marks: "none", sun: true, spin: .05, lat: 14, lon: 150, dur: 2.2 });
     },
 
     plan: function () {
@@ -37,7 +38,7 @@
       function show(i, first) {
         planI = i; var k = D.order[i], c = D.countries[k];
         document.documentElement.style.setProperty("--c", c.color);
-        var n = $("#pname"); n.innerHTML = '<span>' + c.name + '</span><small>' + c.city + '</small>';
+        var n = $("#pname"); n.innerHTML = '<span>' + c.name + '</span>';
         n.classList.remove("go"); void n.offsetWidth; n.classList.add("go");
         document.querySelectorAll(".plist button").forEach(function (b) { b.classList.toggle("on", b.dataset.k === k); });
         $("#pcred").innerHTML = credit(k); backdrop(k);
@@ -73,7 +74,7 @@
   window.addEventListener("resize", function () {
     clearTimeout(rt); rt = setTimeout(function () {
       var m = window.__app && window.__app.st.mode; if (m !== "intro" && m !== "slide" && m !== "plan") return;
-      var f = Globe.sideFrame(); Globe.offT.x = f.ox; Globe.offT.y = f.oy;
+      var f = m === "intro" ? Globe.introFrame() : Globe.sideFrame(); Globe.offT.x = f.ox; Globe.offT.y = f.oy; if (f.az !== undefined) Globe.sunAzT = f.az;
       var p = Globe.cam.position; p.setLength(f.dist); if (Globe.fly) Globe.fly.r1 = f.dist;
     }, 200);
   });

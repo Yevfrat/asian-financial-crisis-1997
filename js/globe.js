@@ -11,7 +11,7 @@
   }
   function ease(x) { return x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
 
-  var G = { cities: {}, picks: [], bars: [], labels: [], arcLines: [], extraM: [], onPick: null, fly: null, cur: null, off: { x: .5, y: .5 }, offT: { x: .5, y: .5 }, sunK: 0, sunT: 0, markScale: 1 };
+  var G = { cities: {}, picks: [], bars: [], labels: [], arcLines: [], extraM: [], onPick: null, fly: null, cur: null, off: { x: .5, y: .5 }, offT: { x: .5, y: .5 }, sunK: 0, sunT: 0, markScale: 1, sunAz: 2.62, sunAzT: 2.62, barLabels: [] };
   window.Globe = G;
 
   G.init = function (canvas, wrap) {
@@ -58,19 +58,22 @@
     var pts = [], i, j;
     for (i = -60; i <= 60; i += 30) for (j = 0; j < 72; j++) { pts.push(ll(i, j * 5 - 180, 1.003), ll(i, (j + 1) * 5 - 180, 1.003)); }
     for (i = -180; i < 180; i += 30) for (j = -17; j < 17; j++) { pts.push(ll(j * 5, i, 1.003), ll((j + 1) * 5, i, 1.003)); }
-    globe.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: .06 })));
+    var gridMat = new THREE.LineBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: .06, depthWrite: false });
+    globe.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), gridMat));
+    var real = null;
+    if (window.EarthReal) setTimeout(function () { real = EarthReal.create(MOBILE); globe.add(real.mesh); }, 80);
     // атмосфера (свечение по краю), ночная сторона и восход солнца из-за края планеты
     scene.add(cam);
     var uni = { uSun: { value: new THREE.Vector2(.82, .57) }, uK: { value: 0 } };
     var VS = "varying vec3 vN; varying vec3 vP; void main(){ vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position,1.0); vP = mv.xyz; gl_Position = projectionMatrix * mv; }";
     function shader(fs, side, blend) { return new THREE.ShaderMaterial({ uniforms: uni, vertexShader: VS, fragmentShader: "uniform vec2 uSun; uniform float uK; varying vec3 vN; varying vec3 vP;" + fs, side: side, blending: blend, transparent: true, depthWrite: false }); }
     scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.16, 64, 64), shader(
-      "void main(){ vec3 V = normalize(-vP); float d = -dot(vN,V); float i = pow(clamp(d/0.5,0.0,1.0),2.4); float s = max(0.0, dot(normalize(vN.xy + vec2(1e-5)), uSun)); float w = pow(s,6.0)*uK; vec3 col = mix(vec3(0.12,0.62,1.0), vec3(1.0,0.64,0.26), clamp(w*1.3,0.0,1.0)); gl_FragColor = vec4(col, clamp(i*(0.62 + w*1.6),0.0,1.0)); }",
+      "void main(){ vec3 V = normalize(-vP); float d = -dot(vN,V); float i = pow(clamp(d/0.5,0.0,1.0),2.4); float s = max(0.0, dot(normalize(vN.xy + vec2(1e-5)), uSun)); float w = pow(s,6.0)*uK; vec3 col = mix(vec3(0.12,0.62,1.0), vec3(1.0,0.64,0.26), clamp(w*1.3,0.0,1.0)); gl_FragColor = vec4(col, clamp(i*(0.62 + w*1.05),0.0,1.0)); }",
       THREE.BackSide, THREE.AdditiveBlending)));
     var rim = new THREE.Mesh(new THREE.SphereGeometry(1.004, 64, 64), shader(
-      "void main(){ vec3 V = normalize(-vP); float f = 1.0 - max(dot(vN,V),0.0); float s = max(0.0, dot(normalize(vN.xy + vec2(1e-5)), uSun)); float r = pow(f,2.6)*pow(s,3.0); float dark = 0.42*(1.0-r); vec3 col = mix(vec3(0.0,0.0,0.02), vec3(1.0,0.58,0.2), clamp(r*1.7,0.0,1.0)); gl_FragColor = vec4(col, uK*clamp(max(dark, r*1.5),0.0,1.0)); }",
+      "void main(){ vec3 V = normalize(-vP); float f = 1.0 - max(dot(vN,V),0.0); float s = max(0.0, dot(normalize(vN.xy + vec2(1e-5)), uSun)); float r = pow(f,2.6)*pow(s,3.0); float dark = 0.0; vec3 col = mix(vec3(0.0,0.0,0.02), vec3(1.0,0.58,0.2), clamp(r*1.7,0.0,1.0)); gl_FragColor = vec4(col, uK*clamp(max(dark, r*1.05),0.0,1.0)); }",
       THREE.FrontSide, THREE.NormalBlending));
-    scene.add(rim);
+    rim.renderOrder = 2; scene.add(rim);
     function tex(draw) { var c = document.createElement("canvas"); c.width = c.height = 512; draw(c.getContext("2d")); return new THREE.CanvasTexture(c); }
     function radial(stops) { return tex(function (x) { var gr = x.createRadialGradient(256, 256, 0, 256, 256, 256); stops.forEach(function (s) { gr.addColorStop(s[0], s[1]); }); x.fillStyle = gr; x.fillRect(0, 0, 512, 512); }); }
     var tCore = radial([[0, "rgba(255,255,255,1)"], [.09, "rgba(255,253,240,1)"], [.15, "rgba(255,224,150,.85)"], [.3, "rgba(255,160,60,.35)"], [.6, "rgba(255,110,30,.09)"], [1, "rgba(255,100,0,0)"]]);
@@ -83,13 +86,17 @@
       sp.renderOrder = 20 + i; sp.visible = false; cam.add(sp); return { s: sp, m: d[1], o: d[3], at: d[4], rays: i === 0 };
     });
     G.placeSun = function (t) {
-      var k = G.sunK; uni.uK.value = k; rim.visible = k > .01;
-      var dist = cam.position.length(), th = Math.asin(Math.min(.99, 1 / dist)), az = Math.atan2(uni.uSun.value.y, uni.uSun.value.x), L = dist + 1.3;
+      var k = G.sunK, az = G.sunAz; uni.uK.value = k; rim.visible = k > .01;
+      uni.uSun.value.set(Math.cos(az), Math.sin(az));
+      gridMat.opacity = .06 * (1 - k); gridMat.visible = k < .9;
+      if (real) { real.mesh.visible = k > .005; real.uniforms.uK.value = Math.min(1, k * 1.05); real.uniforms.uT.value = REDUCED ? 0 : t; real.uniforms.uSunDir.value.set(Math.cos(az) * .9, Math.sin(az) * .9, .1); }
+      var dist = cam.position.length(), th = Math.asin(Math.min(.99, 1 / dist)), L = dist + 1.3;
+      var rPx = (G.H || 800) / 2 * Math.tan(th) / Math.tan(Math.PI / 8), f = Math.min(1, (G.H || 800) * .34 / rPx);
       G.sun.forEach(function (o) {
         o.s.visible = k > .01; if (!o.s.visible) return;
-        var a = th * 1.012 * o.at, ax = az;
-        o.s.position.set(Math.sin(a) * Math.cos(ax) * L, Math.sin(a) * Math.sin(ax) * L, -Math.cos(a) * L);
-        var sc = o.m * Math.tan(th) * L * Math.cos(th) * (REDUCED ? 1 : 1 + .05 * Math.sin(t * 1.6 + o.m));
+        var a = th * 1.006 * o.at;
+        o.s.position.set(Math.sin(a) * Math.cos(az) * L, Math.sin(a) * Math.sin(az) * L, -Math.cos(a) * L);
+        var sc = o.m * f * Math.tan(th) * L * Math.cos(th) * (REDUCED ? 1 : 1 + .05 * Math.sin(t * 1.6 + o.m));
         o.s.scale.set(sc, sc, 1); o.s.material.opacity = o.o * k * (REDUCED ? 1 : .92 + .08 * Math.sin(t * 2.3 + o.m * 3));
         if (o.rays && !REDUCED) o.s.material.rotation = t * .05;
       });
@@ -110,7 +117,7 @@
       hit.position.copy(p); hit.userData = { key: k, main: true }; globe.add(hit); G.picks.push(hit);
       G.cities[k] = { pos: p, mesh: m, ring: ring, color: c.color };
       var lc = document.createElement("canvas"); lc.width = 384; lc.height = 96; var lx = lc.getContext("2d");
-      lx.font = "bold 44px system-ui,sans-serif"; lx.textAlign = "center"; lx.textBaseline = "middle"; lx.shadowColor = c.color; lx.shadowBlur = 14; lx.fillStyle = "#fff"; lx.fillText(c.city, 192, 48);
+      lx.font = "bold 44px system-ui,sans-serif"; lx.textAlign = "center"; lx.textBaseline = "middle"; lx.shadowColor = c.color; lx.shadowBlur = 14; lx.fillStyle = "#fff"; lx.fillText(c.name, 192, 48);
       var sprL = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(lc), transparent: true, depthWrite: false }));
       sprL.scale.set(.62, .155, 1); sprL.position.copy(ll(c.lat, c.lon, 1.13)); sprL.userData = { key: k }; globe.add(sprL); G.labels.push(sprL);
     });
@@ -135,7 +142,7 @@
 
     // ОрбитКонтролс
     var oc = new THREE.OrbitControls(cam, canvas);
-    oc.enablePan = false; oc.enableZoom = false; oc.enableDamping = true; oc.autoRotate = !REDUCED; oc.autoRotateSpeed = .8;
+    oc.enablePan = false; oc.enableZoom = false; oc.enableDamping = true;
     G.oc = oc;
 
     // выбор: по маркеру или по самой стране (контур на карте)
@@ -188,12 +195,14 @@
     }
     new ResizeObserver(resize).observe(wrap); resize();
 
-    var clock = new THREE.Clock(), vis = true;
+    var clock = new THREE.Clock(), vis = true, UP = new THREE.Vector3(0, 1, 0);
+    oc.addEventListener("start", function () { G.dragging = true; }); oc.addEventListener("end", function () { G.dragging = false; });
     document.addEventListener("visibilitychange", function () { vis = !document.hidden; });
     function loop() {
       requestAnimationFrame(loop);
       if (!vis) return;
-      var dt = clock.getDelta(), t = clock.elapsedTime;
+      var dt = Math.min(clock.getDelta(), .1), t = clock.elapsedTime;
+      if (G.spin && !G.fly && !G.dragging && !REDUCED) { cam.position.applyAxisAngle(UP, -G.spin * dt); cam.lookAt(0, 0, 0); }
       if (G.fly) {
         var f = G.fly; f.t += dt / f.d; var k = ease(Math.min(f.t, 1));
         var dir = f.from.clone().lerp(f.to, k).normalize();
@@ -211,6 +220,7 @@
         if (Math.abs(G.off.x - .5) < .001 && Math.abs(G.off.y - .5) < .001) { if (cam.view && cam.view.enabled) { cam.clearViewOffset(); } }
         else cam.setViewOffset(G.W, G.H, (.5 - G.off.x) * G.W, (.5 - G.off.y) * G.H, G.W, G.H);
       }
+      G.sunAz += (G.sunAzT - G.sunAz) * q;
       G.placeSun(t);
       rn.render(scene, cam);
     }
@@ -218,20 +228,31 @@
     loop();
   };
 
-  /* центр страны по границам регионов */
-  G.center = function (k) {
+  /* границы и центр страны по регионам */
+  G.bounds = function (k) {
     var R = (window.REGIONS || {})[k] || [], x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, c = window.DATA.countries[k];
     R.forEach(function (g) { g.r.forEach(function (r) { for (var i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); } }); });
-    return x1 > x0 ? { lat: (y0 + y1) / 2, lon: (x0 + x1) / 2 } : { lat: c.lat, lon: c.lon };
+    return x1 > x0 ? { x0: x0, x1: x1, y0: y0, y1: y1 } : { x0: c.lon, x1: c.lon, y0: c.lat, y1: c.lat };
   };
-  /* какие метки видны: all — все, one — только выбранная страна, none — без подписей */
+  G.center = function (k) { var b = G.bounds(k); return { lat: (b.y0 + b.y1) / 2, lon: (b.x0 + b.x1) / 2 }; };
+  /* какие метки видны: all — все; plan — подпись только у выбранной; one — только выбранная страна; none — чистая планета */
   G.marks = function (mode) {
-    var one = mode === "one", scale = one ? .34 : (mode === "plan" ? .44 : .62);
-    G.markScale = one ? .4 : (mode === "plan" ? .7 : 1);
-    G.labels.forEach(function (l) { var me = l.userData.key === G.cur; l.visible = mode !== "none" && (!one || me); var s = mode === "plan" && me ? .66 : scale; l.scale.set(s, s / 4, 1); });
-    window.DATA.order.forEach(function (k) { var c = G.cities[k], vis = !one || k === G.cur; c.mesh.visible = vis; c.ring.visible = vis; c.mesh.scale.setScalar(G.markScale); });
-    G.arcLines.forEach(function (l) { l.visible = !one; }); G.arcs.forEach(function (a) { a.dot.visible = !one; });
-    G.extraM.forEach(function (m) { m.visible = !one; });
+    var one = mode === "one", none = mode === "none", plan = mode === "plan";
+    G.markScale = one ? .4 : (plan ? .6 : 1);
+    G.labels.forEach(function (l) {
+      var k = l.userData.key, me = k === G.cur, c = window.DATA.countries[k];
+      l.visible = !none && (mode === "all" || me);
+      var s = one ? .46 : (plan ? .6 : .52); l.scale.set(s, s / 4, 1);
+      if (me && (one || plan)) { var b = G.bounds(k), top = k === "hongkong" ? b.y1 + 3.2 : b.y1 + (one ? 1.6 : 2.4); l.position.copy(ll(top, (b.x0 + b.x1) / 2, one ? 1.05 : 1.08)); }
+      else l.position.copy(ll(c.lat, c.lon, 1.11));
+    });
+    window.DATA.order.forEach(function (k) {
+      var c = G.cities[k], vis = mode === "all" || (k === G.cur && k === "hongkong" && !none);
+      c.mesh.visible = vis; c.ring.visible = vis; c.mesh.scale.setScalar(G.markScale);
+    });
+    var net = mode === "all" || plan;
+    G.arcLines.forEach(function (l) { l.visible = net; }); G.arcs.forEach(function (a) { a.dot.visible = net; });
+    G.extraM.forEach(function (m) { m.visible = net; });
   };
   /* расстояние камеры, при котором радиус планеты на экране равен rPx */
   G.distFor = function (rPx) { var H = G.H || window.innerHeight; return 1 / Math.sin(Math.atan(rPx / (H / 2) * Math.tan(Math.PI / 8))); };
@@ -242,18 +263,25 @@
     var d = 1 / Math.sin(Math.atan(r / (H / 2) * Math.tan(Math.PI / 8)));
     return narrow ? { ox: .5, oy: .25, dist: d } : { ox: .72, oy: .52, dist: d };
   };
+  G.introFrame = function () {
+    var W = window.innerWidth, H = window.innerHeight - 60, narrow = W < 900;
+    var r = narrow ? Math.min(H * .31, W * .66) : Math.min(H * .62, W * .35);
+    var d = 1 / Math.sin(Math.atan(r / (H / 2) * Math.tan(Math.PI / 8)));
+    return narrow ? { ox: .5, oy: .01, dist: d, az: 3.93 } : { ox: .985, oy: .52, dist: d, az: 2.6 };
+  };
   G.stage = function (o) {
+    if (o.az !== undefined) G.sunAzT = o.az;
     G.cur = o.key || null;
     G.paint(G.cur, !!(o.solo && o.key)); G.marks(o.marks || "all");
     G.offT.x = o.ox === undefined ? .5 : o.ox; G.offT.y = o.oy === undefined ? .5 : o.oy; G.sunT = o.sun ? 1 : 0;
-    var oc = G.oc; oc.autoRotate = false; oc.enabled = false; oc.enableZoom = false; oc.minDistance = 0; oc.maxDistance = Infinity;
+    var oc = G.oc; G.spin = 0; G.dragging = false; oc.autoRotate = false; oc.enabled = false; oc.enableZoom = false; oc.minDistance = 0; oc.maxDistance = Infinity;
     var p = o.lat !== undefined ? o : (o.key ? G.center(o.key) : null);
     var to = p ? ll(p.lat, p.lon, 1).normalize() : G.cam.position.clone().normalize();
     var r1 = o.dist || 3.4;
     function after() {
       if (o.drag) oc.enabled = true;
       if (o.zoom) { oc.enableZoom = true; oc.minDistance = 1.5; oc.maxDistance = 3.4; }
-      if (o.spin && !REDUCED) { oc.autoRotate = true; oc.autoRotateSpeed = o.spin; }
+      if (o.spin) G.spin = o.spin;
       if (o.done) o.done();
     }
     if (REDUCED) { G.fly = null; G.cam.position.copy(to.clone().multiplyScalar(r1)); G.cam.lookAt(0, 0, 0); after(); return; }
@@ -264,7 +292,7 @@
   G.focusOn = function (k, done) { G.stage({ key: k, solo: true, marks: "one", dist: 2.78, drag: true, zoom: true, done: done }); };
   /* регионы (admin-1) на самом глобусе */
   G.clearRegions = function () {
-    if (G.regGroup) { G.globe.remove(G.regGroup); G.regGroup.traverse(function (o) { if (o.geometry) o.geometry.dispose(); }); }
+    if (G.regGroup) { G.globe.remove(G.regGroup); G.regGroup.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
     G.regGroup = null; G.regMats = [];
   };
   G.showRegions = function (regs, cap) {
@@ -292,7 +320,7 @@
     (G.regMats || []).forEach(function (m, i) { if (hues[i] !== undefined) m.color.setHSL(hues[i] / 360, .95, .52); });
   };
   G.flyHome = function (asia) {
-    G.stage({ marks: "all", dist: 3.4, lat: asia ? 26 : 18, lon: 112, drag: true, spin: asia ? 0 : .8, dur: 1.2 });
+    G.stage({ marks: asia ? "none" : "all", dist: asia ? 3.8 : 3.4, lat: asia ? 12 : 18, lon: asia ? 124 : 112, drag: true, spin: asia ? 0 : .08, dur: 1.4 });
   };
   /* «камера к дате»: короткое приближение и возврат */
   G.nudge = function () {
@@ -304,6 +332,7 @@
   };
   G.setBars = function (on) {
     G.bars.forEach(function (b) { G.globe.remove(b); }); G.bars = [];
+    G.barLabels.forEach(function (b) { G.globe.remove(b); }); G.barLabels = [];
     if (!on) return;
     var D = window.DATA;
     D.order.forEach(function (k) {
@@ -312,11 +341,17 @@
       var m = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, h, 12), new THREE.MeshBasicMaterial({ color: 0xff5d6c }));
       m.position.copy(p.clone().multiplyScalar(1 + h / 2)); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p);
       G.globe.add(m); G.bars.push(m);
+      var cv = document.createElement("canvas"); cv.width = 512; cv.height = 96; var x = cv.getContext("2d");
+      x.font = "bold 46px system-ui,sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.shadowColor = "#000"; x.shadowBlur = 10; x.lineWidth = 8; x.strokeStyle = "#04050f";
+      var txt = c.name + " " + String(c.gdp1998.value).replace("-", "−").replace(".", ",") + "%"; x.strokeText(txt, 256, 48); x.fillStyle = "#fff"; x.fillText(txt, 256, 48);
+      var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, depthTest: false }));
+      var shift = { hongkong: [3.5, 4], thailand: [1, -9], malaysia: [-3, -8], philippines: [-1, 9], indonesia: [-5, 4], korea: [3, 2] }[k] || [0, 0];
+      sp.scale.set(.52, .098, 1); sp.position.copy(ll(c.lat + shift[0], c.lon + shift[1], 1.04 + h)); G.globe.add(sp); G.barLabels.push(sp);
       if (!REDUCED) { m.scale.y = .01; (function (mm) { var s = 0, id = setInterval(function () { s += .06; mm.scale.y = Math.min(1, s); if (s >= 1) clearInterval(id); }, 30); })(m); }
     });
   };
   G.light = function (all) {
-    window.DATA.order.forEach(function (k) { if (all) G.cities[k].mesh.scale.setScalar(1.6); });
+    window.DATA.order.forEach(function (k) { if (all) { G.cities[k].mesh.visible = false; G.cities[k].ring.visible = false; } });
   };
 
   /* ---------- Sim3D: мини-сцена для симуляторов ---------- */
@@ -346,7 +381,7 @@
       return {
         THREE: THREE, scene: sc, camera: cm, renderer: rn, render: render,
         onFrame: function (f) { fns.push(f); },
-        dispose: function () { alive = false; ro.disconnect(); oc.dispose(); rn.dispose(); if (rn.domElement.parentNode) rn.domElement.parentNode.removeChild(rn.domElement); }
+        dispose: function () { if (!alive) return; alive = false; ro.disconnect(); oc.dispose(); sc.traverse(function (o) { if (o.geometry) o.geometry.dispose(); }); rn.dispose(); rn.forceContextLoss(); if (rn.domElement.parentNode) rn.domElement.parentNode.removeChild(rn.domElement); }
       };
     },
     label: function (text, color) {

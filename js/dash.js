@@ -10,12 +10,12 @@
   /* дашборд рисуется в «виртуальном» кадре 1440×800 и масштабируется под окно */
   function layout() {
     var W = window.innerWidth, H = window.innerHeight - 54 - 60;
-    var s = Math.max(.4, Math.min(H / 800, W / 1280, 1.6)), DW = W / s;
-    var top = 54 + (H - 800 * s) / 2, root = $("#dash"), st = document.documentElement.style;
+    var s = Math.max(.4, Math.min(H / 720, W / 1280, 1.7)), DW = W / s;
+    var top = 54 + (H - 720 * s) / 2, root = $("#dash"), st = document.documentElement.style;
     window.Dash.scale = s; window.Dash.dw = DW;
     root.style.width = DW + "px"; root.style.left = "0px"; root.style.top = top + "px"; root.style.transform = "scale(" + s + ")";
-    st.setProperty("--gl", "0px"); st.setProperty("--gt", (top + 40 * s) + "px");
-    st.setProperty("--gw", W + "px"); st.setProperty("--gh", (590 * s) + "px");
+    st.setProperty("--gl", "0px"); st.setProperty("--gt", (top + 25 * s) + "px");
+    st.setProperty("--gw", W + "px"); st.setProperty("--gh", (547 * s) + "px");
   }
   window.addEventListener("resize", function () { if (window.Dash.mounted) layout(); });
 
@@ -47,9 +47,9 @@
 
   /* ---------- панели ---------- */
   var RECTS = {
-    country: [1, 2, 28, 33, 1, 2, 48, 70], events: [1, 36.5, 28, 36, 1, 12, 40, 86], gdp: [1, 74, 28, 24, 1, 32, 60, 66],
+    country: [1, 2, 28, 33, 1, 2, 48, 70], events: [1, 36.5, 28, 35.5, 1, 12, 40, 86], gdp: [1, 73.5, 28, 24.5, 1, 32, 60, 66],
     time: [31, 77.5, 38, 9.5, 31, 69, 38, 18],
-    fx: [71, 2, 28, 24, 36, 2, 63, 56], sim: [71, 27.5, 28, 40, 36, 16, 63, 82], heroes: [71, 68.5, 28, 13.5, 42, 26, 57, 70], sol: [71, 83, 28, 15, 38, 30, 61, 68]
+    fx: [71, 2, 28, 21, 36, 2, 63, 56], sim: [71, 24.5, 28, 36, 36, 16, 63, 82], heroes: [71, 62, 28, 14, 42, 26, 57, 70], sol: [71, 77.5, 28, 20.5, 38, 30, 61, 68]
   };
   function panel(id, title, html) {
     var r = RECTS[id], st = "--l:" + r[0] + "%;--t:" + r[1] + "%;--w:" + r[2] + "%;--h:" + r[3] + "%;--el:" + r[4] + "%;--et:" + r[5] + "%;--ew:" + r[6] + "%;--eh:" + r[7] + "%";
@@ -64,13 +64,13 @@
     var root = $("#dash"); root.hidden = false; layout();
     var h = "";
     // 1 Страна
-    h += panel("country", c.name, '<div class="banner dbn">' + (ph ? '<img class="bimg" src="' + ph.file + '" alt="">' : "") + '<div class="bn-in"><h3>' + c.city + '</h3></div>' + U.cred(k) + '</div>' +
-      '<div class="tiles">' + c.tiles.map(U.tile).join("") + '</div>' +
+    h += panel("country", c.name, '<div class="banner dbn">' + (ph ? '<img class="bimg" src="' + ph.file + '" alt="">' : "") + U.cred(k) + '</div>' +
+      '<div class="tiles">' + c.tiles.map(function (t, i) { return U.tile(Object.assign({}, t, { label: t.short || t.label }), i); }).join("") + '</div>' +
       '<div class="ex"><table class="t">' + c.pre.rows.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + ' ' + U.chips(r[2]) + '</td></tr>'; }).join("") + '</table></div>');
     // 2 Время
     h += panel("time", "Время", '<div id="dDate" class="dDate">Июнь 1997</div><div class="dVal" id="dVal">0%</div><div class="dLab">курс к доллару</div>' +
-      '<div class="dCtl"><button class="btn small" id="dPlay">▶</button><input type="range" id="dRange" min="0" max="' + (NM - 1) + '" step="0.02" value="0" aria-label="Время"></div>' +
-      '<div class="ex"><p>' + c.fx.note + ' ' + U.chips(c.fx.src) + '</p></div>');
+      '<div class="dCtl"><button class="btn small" id="dPlay">▶</button><input type="range" id="dRange" min="0" max="' + lastIdx(S.ser[k]) + '" step="0.02" value="0" aria-label="Время"></div>' +
+      '<div class="ex"><p>' + c.fx.note + (lastIdx(S.ser[k]) < NM - 1 ? ' · проверенные данные — по ' + mlab(lastIdx(S.ser[k])).f.toLowerCase() + ' г.' : "") + ' ' + U.chips(c.fx.src) + '</p></div>');
     // 3 События
     h += panel("events", "События", '<div class="tl dtl">' + c.timeline.map(function (e, i) {
       return '<div class="tl-item" style="--i:' + i + '" data-e="' + e.id + '"' + (e.ym ? ' data-ym="' + e.ym + '"' : "") + '><button class="dot" aria-label="' + e.date + '"></button><button class="tl-btn"><div class="tl-date">' + e.date + '</div><div class="tl-title">' + e.title + '</div></button>' +
@@ -99,11 +99,12 @@
     wire(c);
     window.Dash.mounted = true;
     setT(0);
-    if (!RED) setTimeout(function () { play(true); }, 900); else setT(NM - 1);
+    if (!RED) S.startT = setTimeout(function () { play(true); }, 900); else setT(NM - 1);
   }
 
   function unmount(keep) {
-    cancelAnimationFrame(S.raf); clearInterval(S.flowTimer); S.play = false;
+    cancelAnimationFrame(S.raf); clearInterval(S.flowTimer); clearTimeout(S.startT); S.play = false;
+    if (S.ro) { S.ro.disconnect(); S.ro = null; }
     if (S.sim && S.sim.dispose) S.sim.dispose(); S.sim = null;
     window.Charts && Charts.destroyAll();
     if (window.Globe && Globe.clearRegions) { Globe.clearRegions(); Globe.onRegionHover = null; }
@@ -125,7 +126,7 @@
       if (i < 0) { tip.hidden = true; return; }
       var box = $("#dash").getBoundingClientRect(); tip.hidden = false;
       var sc = window.Dash.scale || 1; tip.style.left = ((e.clientX - box.left) / sc + 14) + "px"; tip.style.top = ((e.clientY - box.top) / sc + 14) + "px";
-      tip.innerHTML = "<b>" + S.regs[i].n + "</b><br>" + pct(valAt(S.ser[S.k], S.t) * (1 - .45 * S.regs[i].d)) + " <small>(иллюстрация)</small>";
+      tip.innerHTML = "<small>" + D.countries[S.k].name + " · регион</small><br><b>" + S.regs[i].n + "</b><br>" + pct(valAt(S.ser[S.k], S.t) * (1 - .45 * S.regs[i].d)) + " <small>(иллюстрация)</small>";
     };
   }
   function paintRegions() {
@@ -149,13 +150,18 @@
     if (!w || !h) return;
     if (cv.width !== w * dpr || cv.height !== h * dpr) { cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + "px"; cv.style.height = h + "px"; }
     var g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-    var L = 44, R = 14, T = 12, B = 24, YMIN = -90, YMAX = 5;
+    var L = 44, R = 30, T = 12, B = 24, YMIN = -90, YMAX = 5;
     function X(i) { return L + (w - L - R) * i / (NM - 1); } function Y(v) { return T + (h - T - B) * (YMAX - v) / (YMAX - YMIN); }
-    g.font = "12px system-ui"; g.fillStyle = "#a9b8ea"; g.strokeStyle = "#1d2b66"; g.lineWidth = 1;
+    g.font = "14px system-ui"; g.fillStyle = "#a9b8ea"; g.strokeStyle = "#1d2b66"; g.lineWidth = 1;
     [0, -30, -60, -90].forEach(function (v) { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(w - R, Y(v)); g.stroke(); g.textAlign = "right"; g.fillText(v + "%", L - 6, Y(v) + 4); });
     g.textAlign = "center"; [0, 3, 6, 9, 12, 15, 18].forEach(function (i) { g.fillText(mlab(i).s, X(i), h - 6); });
     // события
     document.querySelectorAll("#dp-events [data-ym]").forEach(function (el) { var i = ym(el.dataset.ym); g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(X(i) - 1, T, 2, h - T - B); });
+    var end = lastIdx(S.ser[S.k]);
+    if (end < NM - 1) {
+      g.fillStyle = "rgba(169,184,234,.10)"; g.fillRect(X(end), T, X(NM - 1) - X(end), h - T - B);
+      if (X(NM - 1) - X(end) > 130) { g.fillStyle = "#a9b8ea"; g.textAlign = "center"; g.fillText("дальше нет проверенных данных", (X(end) + X(NM - 1)) / 2, S.ser[S.k][end].v > -60 ? h - B - 8 : T + 14); }
+    }
     drawLine(g, S.ser[S.k], D.countries[S.k].color, 1, 3.4, X, Y, true);
     // курсор
     g.strokeStyle = "#fff"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(S.t), T); g.lineTo(X(S.t), h - B); g.stroke();
@@ -173,14 +179,14 @@
     g.setLineDash([]); g.shadowBlur = 0;
     if (glow && lastPt) {
       g.globalAlpha = 1; g.fillStyle = color; g.beginPath(); g.arc(lastPt[0], lastPt[1], 6, 0, 7); g.fill();
-      g.fillStyle = "#fff"; g.font = "bold 16px system-ui"; g.textAlign = "left"; g.fillText(pct(lastPt[2]), Math.min(lastPt[0] + 10, X(NM - 1) - 36), lastPt[1] - 10);
+      g.fillStyle = "#fff"; g.font = "bold 19px system-ui"; g.textAlign = "left"; g.fillText(pct(lastPt[2]), Math.min(lastPt[0] + 10, X(NM - 1) - 36), lastPt[1] - 10);
     }
     g.restore();
   }
 
   /* ---------- время ---------- */
   function setT(t, fromRange) {
-    S.t = Math.max(0, Math.min(NM - 1, t));
+    S.t = Math.max(0, Math.min(S.ser ? lastIdx(S.ser[S.k]) : NM - 1, t));
     var i = Math.floor(S.t + .0001), ml = mlab(i);
     var dd = $("#dDate"); if (!dd) return;
     dd.textContent = ml.f; var v = valAt(S.ser[S.k], S.t), last = lastIdx(S.ser[S.k]);
@@ -194,10 +200,10 @@
   function play(on) {
     S.play = on; $("#dPlay").textContent = on ? "❚❚" : "▶"; cancelAnimationFrame(S.raf);
     if (!on) return;
-    if (S.t >= NM - 1) S.t = 0;
+    if (S.t >= lastIdx(S.ser[S.k]) - .001) S.t = 0;
     var last = performance.now();
     (function f(now) { var dt = (now - last) / 1000; last = now; setT(S.t + dt * 1.25);
-      if (S.t >= NM - 1) { play(false); return; } S.raf = requestAnimationFrame(f); })(last);
+      if (S.t >= lastIdx(S.ser[S.k]) - .001) { play(false); return; } S.raf = requestAnimationFrame(f); })(last);
   }
 
   /* ---------- связи, события ---------- */
@@ -207,11 +213,11 @@
     $("#dRange").addEventListener("input", function (e) { play(false); setT(+e.target.value, true); });
     // график курса: клик/перетаскивание
     var cv = $("#fxc"), drag = false;
-    function scrub(e) { var r = cv.getBoundingClientRect(), x = (e.clientX - r.left - 44) / (r.width - 58); play(false); setT(Math.max(0, Math.min(1, x)) * (NM - 1)); }
+    function scrub(e) { var r = cv.getBoundingClientRect(), s = r.width / cv.clientWidth, x = (e.clientX - r.left - 44 * s) / (r.width - 74 * s); play(false); setT(Math.max(0, Math.min(1, x)) * (NM - 1)); }
     cv.addEventListener("pointerdown", function (e) { drag = true; cv.setPointerCapture(e.pointerId); scrub(e); });
     cv.addEventListener("pointermove", function (e) { if (drag) scrub(e); });
     cv.addEventListener("pointerup", function () { drag = false; });
-    new ResizeObserver(drawFx).observe(cv.parentNode);
+    S.ro = new ResizeObserver(function () { requestAnimationFrame(drawFx); }); S.ro.observe(cv.parentNode);
     // события
     document.querySelectorAll("#dp-events .tl-item").forEach(function (it) {
       it.querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () {

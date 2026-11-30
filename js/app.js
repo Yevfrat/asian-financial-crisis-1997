@@ -40,9 +40,9 @@
     for (e = 0; e < 7; e++) (G_.detail["x" + e] || []).forEach(function (r) { ctx += '<path d="' + d(r) + '" fill="#18244f" stroke="#8d9fe0" stroke-width="1.2" vector-effect="non-scaling-stroke"/>'; });
     D.order.forEach(function (o) { if (o !== k) (G_.detail[o] || []).forEach(function (r) { ctx += '<path d="' + d(r) + '" fill="#121c40" stroke="#6f82c4" stroke-opacity=".6" stroke-width="1.2" vector-effect="non-scaling-stroke"/>'; }); });
     var me = rings.map(function (r) { return '<path d="' + d(r) + '" fill="' + c.color + '" fill-opacity=".38" stroke="' + c.color + '" stroke-width="2.6" vector-effect="non-scaling-stroke" style="filter:drop-shadow(0 0 5px ' + c.color + ')"/>'; }).join("");
-    var fs = H * .075, X = px(c.lon), Y = py(c.lat);
+    var fs = H * .085, X = px((x0 + x1) / 2), Y = py((y0 + y1) / 2);
     var rip = RED ? "" : [0, 1.2].map(function (b) { return '<circle class="rip" cx="' + X + '" cy="' + Y + '" r="0" fill="none" stroke="' + c.color + '" stroke-width="2.4" vector-effect="non-scaling-stroke"><animate attributeName="r" from="0" to="' + H * .16 + '" dur="2.6s" begin="' + b + 's" repeatCount="indefinite"/><animate attributeName="opacity" from="1" to="0" dur="2.6s" begin="' + b + 's" repeatCount="indefinite"/></circle>'; }).join("");
-    var city = rip + '<circle cx="' + X + '" cy="' + Y + '" r="' + H * .022 + '" fill="#fff" style="filter:drop-shadow(0 0 4px ' + c.color + ')"/><text x="' + X + '" y="' + (+Y - H * .045) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#fff" stroke="#04050f" stroke-width="' + fs * .12 + '" paint-order="stroke">' + c.city + '</text>';
+    var city = rip + '<text x="' + X + '" y="' + Y + '" text-anchor="middle" dominant-baseline="middle" font-size="' + fs + '" font-weight="800" fill="#fff" stroke="#04050f" stroke-width="' + fs * .16 + '" paint-order="stroke">' + c.name + '</text>';
     return '<div class="map" id="cmap" data-ox="' + (X / W * 100) + '" data-oy="' + (Y / H * 100) + '"><svg viewBox="0 0 ' + W.toFixed(2) + ' ' + H.toFixed(2) + '" preserveAspectRatio="xMidYMid slice"><g class="z" id="mapG">' + ctx + me + city + '</g></svg><span class="hint">🔍 нажмите</span></div>';
   }
 
@@ -115,7 +115,7 @@
   function secHistory(c) {
     var k = key(), ph = photo(k);
     var h = pills(["Главное", "Карта", "График", "События"]);
-    h += '<div class="sub"><div class="banner">' + (ph ? '<img class="bimg" src="' + ph.file + '" alt="' + c.city + '">' : "") + '<div class="bn-in"><h3>' + c.city + '</h3></div>' + cred(k) + '</div><div class="tiles">' + c.tiles.map(tile).join("") + '</div></div>';
+    h += '<div class="sub"><div class="banner">' + (ph ? '<img class="bimg" src="' + ph.file + '" alt="' + c.name + '">' : "") + '<div class="bn-in"><h3>' + c.name + '</h3></div>' + cred(k) + '</div><div class="tiles">' + c.tiles.map(tile).join("") + '</div></div>';
     h += '<div class="sub">' + countryMap(k) + '</div>';
     h += '<div class="sub">' + c.charts.map(function (ch, i) {
       return '<div class="chart"><h4>' + ch.title + '</h4><canvas data-ch="' + i + '" height="220"></canvas>' + (ch.dashed ? '<div class="interp">Пунктир — интерполяция.</div>' : "") + '<div>' + chips(ch.src) + '</div></div>';
@@ -330,6 +330,11 @@
     else if (e.key === "ArrowLeft") prev();
     else if (e.key === "Escape") { if (!$("#modal").hidden) $("#modal").hidden = true; else toGlobe(); }
     else if (/^[1-6]$/.test(e.key)) goSlide(+e.key - 1, 0);
+  });
+
+  var rsT = 0;
+  window.addEventListener("resize", function () {
+    clearTimeout(rsT); rsT = setTimeout(function () { if (st.mode === "country" && wide() !== body.classList.contains("dash")) goCountry(st.ci); }, 350);
   });
 
   /* ---------- глобус ---------- */

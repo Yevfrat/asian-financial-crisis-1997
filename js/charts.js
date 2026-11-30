@@ -1,5 +1,6 @@
 /* Chart.js 4.x: графики разделов «История» и простых линий для симуляторов. */
 (function () {
+  if (window.Chart) Chart.defaults.font.size = 14;
   var live = [];
   window.Charts = {
     destroyAll: function () { live.forEach(function (c) { try { c.destroy(); } catch (e) {} }); live = []; },
@@ -15,6 +16,10 @@
       cfg.options = { responsive: true, maintainAspectRatio: false, animation: red ? false : { duration: 800 },
         plugins: { legend: { display: false } },
         scales: { x: { ticks: { color: "#9aa6c8" }, grid: { color: "#26345e" } }, y: { ticks: { color: "#9aa6c8" }, grid: { color: "#26345e" } } } };
+      var lo = Math.min.apply(null, spec.data.concat([0])), hi = Math.max.apply(null, spec.data.concat([0])), step = (hi - lo) > 40 ? 20 : 5;
+      cfg.options.scales.y.min = Math.floor(lo / step) * step; cfg.options.scales.y.max = Math.ceil(hi / step) * step;
+      if (spec.type === "line") cfg.options.scales.y.min = 0;
+      cfg.options.scales.y.ticks.maxTicksLimit = 5;
       var ch = new Chart(canvas.getContext("2d"), cfg); live.push(ch); return ch;
     },
     /* мини-график для симулятора: несколько линий */

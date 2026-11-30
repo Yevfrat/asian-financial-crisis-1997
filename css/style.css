@@ -463,3 +463,52 @@ body.mode-intro #btnPrev{visibility:hidden}
   .plab{display:none}
   body.mode-intro .brand{visibility:visible}
 }
+
+/* ===== v9: исправления ===== */
+#fxc{position:absolute;left:0;top:0}
+.dch canvas{position:absolute;inset:0}
+body.mode-intro .sh{width:min(44vw,820px)}
+@media (max-width:899px){body.mode-intro .sh{width:auto;top:37%}}
+body.mode-intro .sh h1{font-size:min(4.1vw,7.4vh)}
+@media (max-width:899px){body.mode-intro .sh h1{font-size:29px}}
+
+/* ===== v9: крупнее текст дашборда ===== */
+#dash{height:720px!important}
+.dp h4{font-size:19px}
+.dtl .tl-date{font-size:15px}
+.dtl .tl-title{font-size:16px}
+#dp-events .tl-date{min-width:116px}
+#dp-events .tl-item{margin-bottom:3px}
+#dp-country .tile .tl2{font-size:14px}
+#dp-country .tile .tn{font-size:23px}
+#dp-sol .sol h4{font-size:17px}
+.dDate{font-size:20px!important}
+.rgLeg{font-size:15px}
+.ftx{font-size:21px;min-height:0}
+#dp-sim .simui .ctrl{font-size:15px}
+#dp-sim .out div{font-size:13px}
+#dp-sim .out b{font-size:18px}
+#dp-sim .pill{font-size:13px}
+#dp-sim .warn,#dp-sim details{font-size:14px}
+
+#dp-country .banner{min-height:40px}
+#dp-country .tile .tv{height:40px}
+#dp-country .tile svg{width:40px;height:40px}
+#dp-country .tank{width:24px;height:40px}
+#dp-country .tile{padding:4px}
+#dp-country .tile .tl2{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dp-country:hover .tile .tl2{white-space:normal}
+.dtl .tl-item{margin-bottom:0}
+.dtl .tl-title,.dtl .tl-date{line-height:1.3}
+.dtl .dot{top:2px;width:14px;height:14px;left:-30px}
+#dp-heroes .pf{width:46px;height:46px;animation:none}
+#dp-heroes:hover .pf{width:92px;height:92px}
+.dp{padding:8px 12px}
+.dp h4{margin-bottom:4px}
+#dp-sol .sol{padding:3px 10px;margin-bottom:4px}
+#dp-sol .sol{padding:1px 10px;margin-bottom:3px}
+#dp-sol .sol h4{font-size:15px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dp-sol:hover .sol h4{white-space:normal;font-size:17px}
+#dp-heroes .hero{padding:0 4px}
+#dp-heroes:hover .hero{padding:10px}
+@media (min-width:821px){body.mode-final #globeWrap{width:44%}body.mode-final #panel{width:56%}}

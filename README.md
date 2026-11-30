@@ -90,3 +90,9 @@ Tartib: Kirish (Yer yon tomondan, quyosh chiqishi, jamoa ma'lumoti) → Reja (da
 - Davlat hikoya qilinayotganda faqat o'sha davlat bo'yaladi va faqat uning ma'lumotlari, grafiklari, simulyatori ko'rinadi (kurs grafigidan boshqa davlatlar chiziqlari olib tashlandi).
 - Jamoa nomi, guruh va ishtirokchi ismlari: `js/story.js` → `team`. Hozircha jamoa va guruh bo'sh («—»).
 - Yangi fayllar: `js/story.js` (slayd matnlari), `js/show.js` (slaydlar). Manba S-079: poytaxtlar va valyutalar (ma'lumotnoma saytlar, rasmiy emas).
+
+## v9 (tuzatishlar)
+- Xarita va globusdagi yozuvlar endi davlat nomi (avval poytaxt nomi chiqardi: «Бангкок» → «Таиланд»). Viloyat nomlari ruschada (Natural Earth `name_ru`, bir nechta xato nom qo'lda tuzatilgan).
+- Kirish: Yerning yarmi ko'rinadi va aylanadi, quyosh chetidan yoritadi. Yer teksturasi, bulutlar va tungi chiroqlar kod bilan chiziladi (`js/earth.js`, rasm yuklanmagan) — bu bezak, ma'lumot emas.
+- Kurs grafigi va vaqt slayderi faqat tekshirilgan ma'lumot bor davr bilan cheklangan; keyingi oylar «дальше нет проверенных данных» deb belgilanadi (avval oxirgi qiymat 1998 oxirigacha ko'rsatilardi).
+- Dashboard matni kattalashtirildi va kichik ekranda kesilmaydigan qilindi; yakuniy globusdagi ustunlarga davlat nomi va foiz yozildi; simulyatorlar yopilganda WebGL konteksti bo'shatiladi.
