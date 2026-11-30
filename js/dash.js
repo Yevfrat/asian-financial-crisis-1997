@@ -93,7 +93,7 @@
       return '<div class="sol"><h4>' + s.t + '</h4><div class="ex"><div>' + s.text + '</div><div class="sw" style="display:grid"><div class="good"><b>＋</b> ' + s.strong + '</div><div class="bad"><b>−</b> ' + s.weak + '</div></div><div>' + U.chips(s.src) + '</div></div></div>';
     }).join(""));
     // центр: карта регионов + схема
-    h += '<div class="gTop" id="gTop"><div id="gChips">' + D.order.map(function (o, i) { return '<button class="chip' + (o === k ? " on" : "") + '" data-i="' + i + '" title="' + D.countries[o].name + '" style="border-color:' + D.countries[o].color + '">' + (i + 1) + '</button>'; }).join("") + '<button class="chip" data-i="f" title="Итог">Итог</button></div><div class="rgLeg"><span>норма</span><i></i><span>сильный спад курса</span></div></div><div id="rgTip" class="rgTip" hidden></div><div id="flowStrip"></div>';
+    h += '<div class="gTop" id="gTop"><div class="rgLeg"><span>норма</span><i></i><span>сильный спад курса</span></div></div><div id="rgTip" class="rgTip" hidden></div><div id="flowStrip"></div>';
     root.innerHTML = h;
     buildRegions(k); buildFlow(c);
     wire(c);
@@ -127,7 +127,6 @@
       var sc = window.Dash.scale || 1; tip.style.left = ((e.clientX - box.left) / sc + 14) + "px"; tip.style.top = ((e.clientY - box.top) / sc + 14) + "px";
       tip.innerHTML = "<b>" + S.regs[i].n + "</b><br>" + pct(valAt(S.ser[S.k], S.t) * (1 - .45 * S.regs[i].d)) + " <small>(иллюстрация)</small>";
     };
-    $("#gChips").addEventListener("click", function (e) { var b = e.target.closest(".chip"); if (!b) return; if (b.dataset.i === "f") window.AppUI.fin(); else window.AppUI.go(+b.dataset.i); });
   }
   function paintRegions() {
     Globe.setRegionHues(S.regs.map(function (r) { return Math.round(130 - 130 * stress(S.k, Math.max(0, S.t - 1.6 * r.d)) * (1 - .45 * r.d)); }));
@@ -157,8 +156,6 @@
     g.textAlign = "center"; [0, 3, 6, 9, 12, 15, 18].forEach(function (i) { g.fillText(mlab(i).s, X(i), h - 6); });
     // события
     document.querySelectorAll("#dp-events [data-ym]").forEach(function (el) { var i = ym(el.dataset.ym); g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(X(i) - 1, T, 2, h - T - B); });
-    // чужие линии
-    D.order.forEach(function (o) { if (o === S.k) return; drawLine(g, S.ser[o], D.countries[o].color, .28, 1.5, X, Y, false); });
     drawLine(g, S.ser[S.k], D.countries[S.k].color, 1, 3.4, X, Y, true);
     // курсор
     g.strokeStyle = "#fff"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(S.t), T); g.lineTo(X(S.t), h - B); g.stroke();

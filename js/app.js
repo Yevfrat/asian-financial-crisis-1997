@@ -5,7 +5,7 @@
   window.Sims = window.Sims || {};
   var $ = function (s) { return document.querySelector(s); };
   var body = document.body, panelBody = $("#panelBody"), tabs = $("#tabs");
-  var st = { mode: "intro", ci: 0, si: 0, busy: false }, sim = null, timers = [], srcFilter = { f: "country", o: "all", hl: null };
+  var st = { mode: "intro", ci: 0, si: 0, step: 0 }, sim = null, timers = [], srcFilter = { f: "country", o: "all", hl: null };
 
   function later(fn, ms) { var id = setTimeout(fn, RED ? 0 : ms); timers.push(id); return id; }
   function clearTimers() { timers.forEach(clearTimeout); timers = []; }
@@ -38,7 +38,7 @@
     var ctx = "", e;
     G_.world.forEach(function (r) { ctx += '<path d="' + d(r) + '" fill="#0a1230" stroke="#4a63b8" stroke-width="1" vector-effect="non-scaling-stroke"/>'; });
     for (e = 0; e < 7; e++) (G_.detail["x" + e] || []).forEach(function (r) { ctx += '<path d="' + d(r) + '" fill="#18244f" stroke="#8d9fe0" stroke-width="1.2" vector-effect="non-scaling-stroke"/>'; });
-    D.order.forEach(function (o) { if (o !== k) (G_.detail[o] || []).forEach(function (r) { ctx += '<path d="' + d(r) + '" fill="#1a2c63" stroke="' + D.countries[o].color + '" stroke-opacity=".6" stroke-width="1.2" vector-effect="non-scaling-stroke"/>'; }); });
+    D.order.forEach(function (o) { if (o !== k) (G_.detail[o] || []).forEach(function (r) { ctx += '<path d="' + d(r) + '" fill="#121c40" stroke="#6f82c4" stroke-opacity=".6" stroke-width="1.2" vector-effect="non-scaling-stroke"/>'; }); });
     var me = rings.map(function (r) { return '<path d="' + d(r) + '" fill="' + c.color + '" fill-opacity=".38" stroke="' + c.color + '" stroke-width="2.6" vector-effect="non-scaling-stroke" style="filter:drop-shadow(0 0 5px ' + c.color + ')"/>'; }).join("");
     var fs = H * .075, X = px(c.lon), Y = py(c.lat);
     var rip = RED ? "" : [0, 1.2].map(function (b) { return '<circle class="rip" cx="' + X + '" cy="' + Y + '" r="0" fill="none" stroke="' + c.color + '" stroke-width="2.4" vector-effect="non-scaling-stroke"><animate attributeName="r" from="0" to="' + H * .16 + '" dur="2.6s" begin="' + b + 's" repeatCount="indefinite"/><animate attributeName="opacity" from="1" to="0" dur="2.6s" begin="' + b + 's" repeatCount="indefinite"/></circle>'; }).join("");
@@ -55,10 +55,11 @@
     renderProgress();
   }
   function renderProgress() {
-    var h = "", i;
-    for (i = 0; i < 6; i++) h += '<i class="' + (st.mode === "final" || i < st.ci ? "done" : "") + (st.mode === "country" && i === st.ci ? " on" : "") + '"></i>';
-    h += '<i class="' + (st.mode === "final" ? "on" : "") + '"></i>';
-    $("#progress").innerHTML = h;
+    var h = "", i, inC = st.mode === "slide" || st.mode === "country";
+    var label = st.mode === "intro" ? "Вступление" : st.mode === "plan" ? "План" : st.mode === "final" ? "Итоги" : st.mode === "globe" ? "Глобус" : D.countries[key()].name + " · " + (Math.min(st.step, 3) + 1) + "/4";
+    for (i = 0; i < 6; i++) h += '<button class="pd' + (st.mode === "final" || (inC && i < st.ci) ? " done" : "") + (inC && i === st.ci ? " on" : "") + '" data-i="' + i + '" title="' + D.countries[D.order[i]].name + '" aria-label="' + D.countries[D.order[i]].name + '"></button>';
+    h += '<button class="pd' + (st.mode === "final" ? " on" : "") + '" data-i="f" title="Итоги" aria-label="Итоги"></button>';
+    $("#progress").innerHTML = '<span class="plab">' + label + '</span><span class="pds">' + h + '</span>';
   }
   function renderSection() {
     disposeSim(); Charts.destroyAll(); clearTimers();
@@ -246,58 +247,61 @@
       '<p><button class="btn" id="fGlobe">🌍 К глобусу</button> <button class="btn" id="fAgain">↺ Сначала</button></p>';
     panelBody.innerHTML = h; panelBody.scrollTop = 0; panelBody.classList.remove("fade"); void panelBody.offsetWidth; panelBody.classList.add("fade");
     panelBody.querySelectorAll(".barrow").forEach(function (b) { b.addEventListener("click", function () { var a = $("#alt-" + b.dataset.k); a.hidden = !a.hidden; }); });
-    $("#fGlobe").addEventListener("click", toGlobe); $("#fAgain").addEventListener("click", function () { goCountry(0); });
+    $("#fGlobe").addEventListener("click", toGlobe); $("#fAgain").addEventListener("click", goIntro);
     renderProgress();
   }
 
-  /* ---------- переходы ---------- */
+  /* ---------- переходы: вступление → план → (о стране → кризис 1 → кризис 2 → дашборд) × 6 → итоги ---------- */
   function wide() { return window.innerWidth >= 900 && window.innerHeight >= 420; }
+  function setColor(c) { document.documentElement.style.setProperty("--c", c); }
+  function leave() { if (window.Dash) Dash.unmount(); clearTimers(); disposeSim(); Charts.destroyAll(); Show.hide(); Globe.setBars(false); Globe.light(false); $("#tip").hidden = true; }
+  function nextLabel(t) { $("#btnNext").textContent = t || "Далее →"; }
+  function goIntro() { leave(); setMode("intro"); setColor("#00e5ff"); Show.intro(); renderProgress(); nextLabel(); }
+  function goPlan() { leave(); setMode("plan"); Show.plan(); renderProgress(); nextLabel(); }
+  function goSlide(i, step) {
+    if (i < 0 || i > 5) return;
+    leave(); st.ci = i; st.step = step || 0; setMode("slide"); setColor(C().color);
+    Show.slide(key(), st.step); renderProgress(); nextLabel();
+  }
   function goCountry(i, si) {
     if (i < 0 || i > 5) return;
     var fromCountry = st.mode === "country" || st.mode === "final", w = wide();
-    st.ci = i; st.si = si || 0; Globe.setBars(false); Globe.light(false);
-    clearTimers(); if (window.Dash) Dash.unmount();
+    leave(); st.ci = i; st.si = si || 0; st.step = 3;
     setMode("country"); if (w) body.classList.add("dash");
     renderHead(); panelBody.innerHTML = "";
     var after = function () { if (w) Dash.mount(key()); else renderSection(); };
     if (w) { later(function () { Globe.focusOn(key(), after); }, fromCountry ? 0 : 150); }
     else if (fromCountry) { Globe.flyTo(key(), function () {}); later(renderSection, RED ? 0 : 900); }
-    else { Globe.cam.updateProjectionMatrix(); later(function () { Globe.flyTo(key(), after); }, 800); }
-    $("#btnNext").textContent = "Дальше →";
+    else { later(function () { Globe.flyTo(key(), after); }, 300); }
+    nextLabel();
   }
-  function toFinal() { if (window.Dash) Dash.unmount(); clearTimers(); disposeSim(); Charts.destroyAll(); setMode("final"); Globe.flyHome(true); Globe.setBars(true); Globe.light(true); renderFinal(); $("#btnNext").textContent = "Сначала ↺"; }
-  function toGlobe() {
-    if (window.Dash) Dash.unmount(); clearTimers(); disposeSim(); Charts.destroyAll(); setMode("globe"); Globe.setBars(false); Globe.light(false); Globe.flyHome();
-    document.documentElement.style.setProperty("--c", "#ff6b4a"); renderProgress();
-  }
+  function toFinal() { leave(); setMode("final"); Globe.flyHome(true); Globe.setBars(true); Globe.light(true); renderFinal(); nextLabel("Сначала ↺"); }
+  function toGlobe() { leave(); setMode("globe"); Globe.flyHome(); setColor("#00e5ff"); renderProgress(); nextLabel(); }
   function next() {
-    if (st.mode === "intro" || st.mode === "globe") return goCountry(0);
-    if (st.mode === "final") return goCountry(0);
-    if (body.classList.contains("dash")) { if (st.ci < 5) return goCountry(st.ci + 1); return toFinal(); }
-    if (st.si < D.sections.length - 1) { st.si++; renderSection(); }
-    else if (st.ci < 5) goCountry(st.ci + 1);
-    else toFinal();
+    if (st.mode === "intro") return goPlan();
+    if (st.mode === "plan" || st.mode === "globe") return goSlide(0, 0);
+    if (st.mode === "slide") return st.step < 2 ? goSlide(st.ci, st.step + 1) : goCountry(st.ci);
+    if (st.mode === "country") return st.ci < 5 ? goSlide(st.ci + 1, 0) : toFinal();
+    return goIntro();
   }
   function prev() {
-    if (st.mode === "final") return goCountry(5, 4);
-    if (st.mode !== "country") return;
-    if (body.classList.contains("dash")) { if (st.ci > 0) return goCountry(st.ci - 1); return toGlobe(); }
-    if (st.si > 0) { st.si--; renderSection(); }
-    else if (st.ci > 0) goCountry(st.ci - 1, 4);
-    else toGlobe();
+    if (st.mode === "plan" || st.mode === "globe") return goIntro();
+    if (st.mode === "slide") return st.step > 0 ? goSlide(st.ci, st.step - 1) : (st.ci > 0 ? goCountry(st.ci - 1) : goPlan());
+    if (st.mode === "country") return goSlide(st.ci, 2);
+    if (st.mode === "final") return goCountry(5);
   }
 
   /* ---------- источники (модальное окно) ---------- */
   function openSources(hl) {
     srcFilter.hl = hl || null;
-    srcFilter.f = (st.mode === "country" && !hl) ? "country" : "all";
+    srcFilter.f = ((st.mode === "country" || st.mode === "slide") && !hl) ? "country" : "all";
     $("#modal").hidden = false; fillModal();
     if (hl) { var el = $("#si-" + hl); if (el) el.scrollIntoView({ block: "center" }); }
   }
   function fillModal() {
     var k = key();
     var list = S.filter(function (s) {
-      var okC = srcFilter.f === "all" || st.mode !== "country" || s.used_in.some(function (u) { return u.indexOf(k + "/") === 0; });
+      var okC = srcFilter.f === "all" || (st.mode !== "country" && st.mode !== "slide") || s.used_in.some(function (u) { return u.indexOf(k + "/") === 0; });
       return okC && (srcFilter.o === "all" || s.origin === srcFilter.o);
     });
     $("#srcList").innerHTML = srcItems(list) || "<p>Нет источников.</p>";
@@ -316,8 +320,7 @@
   $("#btnSources").addEventListener("click", function () { openSources(); });
   $("#btnGlobe").addEventListener("click", toGlobe);
   $("#btnChips").addEventListener("click", function () { body.classList.toggle("show-src"); });
-  $("#btnStart").addEventListener("click", function () { goCountry(0); });
-  $("#btnExplore").addEventListener("click", function () { setMode("globe"); renderProgress(); });
+  $("#progress").addEventListener("click", function (e) { var b = e.target.closest(".pd"); if (!b) return; if (b.dataset.i === "f") toFinal(); else goSlide(+b.dataset.i, 0); });
   $("#btnNext").addEventListener("click", next);
   $("#btnPrev").addEventListener("click", prev);
   tabs.addEventListener("click", function (e) { var b = e.target.closest("button"); if (b && st.mode === "country") { st.si = +b.dataset.i; renderSection(); } });
@@ -326,22 +329,24 @@
     if (e.key === "ArrowRight") next();
     else if (e.key === "ArrowLeft") prev();
     else if (e.key === "Escape") { if (!$("#modal").hidden) $("#modal").hidden = true; else toGlobe(); }
-    else if (/^[1-6]$/.test(e.key)) goCountry(+e.key - 1);
+    else if (/^[1-6]$/.test(e.key)) goSlide(+e.key - 1, 0);
   });
 
   /* ---------- глобус ---------- */
   Globe.init($("#globeCanvas"), $("#globeWrap"));
   $("#chips").innerHTML = D.order.map(function (k, i) { return '<button class="chip" data-i="' + i + '" style="border-color:' + D.countries[k].color + '">' + (i + 1) + ' ' + D.countries[k].name + '</button>'; }).join("") +
     '<button class="chip" id="chipFinal">Итог</button>';
-  $("#chips").addEventListener("click", function (e) { var b = e.target.closest(".chip"); if (!b) return; if (b.id === "chipFinal") toFinal(); else goCountry(+b.dataset.i); });
+  $("#chips").addEventListener("click", function (e) { var b = e.target.closest(".chip"); if (!b) return; if (b.id === "chipFinal") toFinal(); else goSlide(+b.dataset.i, 0); });
   Globe.onPick = function (u) {
+    if (st.mode === "plan") { if (u.main) Show.pick(u.key); return; }
+    if (st.mode !== "globe" && st.mode !== "final") return;   // во время рассказа о стране переходов по клику нет
     var tip = $("#tip");
-    if (u.main) { if (body.classList.contains("dash") && D.order[st.ci] === u.key && st.mode === "country") return; goCountry(D.order.indexOf(u.key)); return; }
+    if (u.main) { goSlide(D.order.indexOf(u.key), 0); return; }
     var x = D.extras[u.extra];
     tip.hidden = false; tip.innerHTML = '<b>' + x.name + '</b> (' + x.city + ')<br>' + D.extraNote + ' <button class="btn small" id="tipX">ок</button>';
     $("#tipX").addEventListener("click", function () { tip.hidden = true; });
   };
-  renderProgress();
   window.AppUI = { go: goCountry, fin: toFinal, glob: toGlobe, tile: tile, animTiles: animTiles, chips: chips, photo: photo, cred: cred, numFT: numFT };
-  window.__app = { st: st, goCountry: goCountry, next: next, prev: prev, toFinal: toFinal, toGlobe: toGlobe };
+  window.__app = { st: st, goSlide: goSlide, goPlan: goPlan, goIntro: goIntro, goCountry: goCountry, next: next, prev: prev, toFinal: toFinal, toGlobe: toGlobe };
+  goIntro();
 })();

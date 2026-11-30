@@ -83,3 +83,10 @@ Belgilangan (bitta manba yoki manbalar farqi — saytda ko'rsatilgan):
 ## v7 (joriy ko'rinish)
 - Davlat tanlanganda butun globus ramkasiz ko'rinadi, tanlangan davlat tomonga buriladi, viloyatlari globusning o'zida rangli. G'ildirak bilan yaqinlashtirish, sudrab aylantirish mumkin.
 - Panellar globusning ikki yonida; vaqt boshqaruvi va mexanizm sxemasi globus ostida. (v5 dagi «markaziy ramka» olib tashlandi.)
+
+## v8 — taqdimot oqimi (joriy)
+Tartib: Kirish (Yer yon tomondan, quyosh chiqishi, jamoa ma'lumoti) → Reja (davlatlar avtomatik almashadi, globus buriladi, orqada rasm) → har bir davlat uchun: «О стране» → «Кризис: начало» → «Кризис: итоги» → globusdagi tahlil (dashboard) → yakun.
+- Pastdagi «Далее» keyingi qadamga o'tadi; ← / → , 1–6 (davlat boshiga), Esc (erkin globus). Pastdagi nuqtalar — davlatga sakrash.
+- Davlat hikoya qilinayotganda faqat o'sha davlat bo'yaladi va faqat uning ma'lumotlari, grafiklari, simulyatori ko'rinadi (kurs grafigidan boshqa davlatlar chiziqlari olib tashlandi).
+- Jamoa nomi, guruh va ishtirokchi ismlari: `js/story.js` → `team`. Hozircha jamoa va guruh bo'sh («—»).
+- Yangi fayllar: `js/story.js` (slayd matnlari), `js/show.js` (slaydlar). Manba S-079: poytaxtlar va valyutalar (ma'lumotnoma saytlar, rasmiy emas).

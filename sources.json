@@ -1265,5 +1265,26 @@
    "korea/history"
   ],
   "note": "Требуется указание автора и лицензии (см. значение)."
+ },
+ {
+  "id": "S-079",
+  "country": "Региональное (6 стран)",
+  "owner": "ALL",
+  "fact": "Столицы и валюты",
+  "value": "Таиланд — Бангкок, бат; Индонезия — Джакарта, рупия; Филиппины — Манила, песо; Южная Корея — Сеул, вона; Малайзия — Куала-Лумпур, ринггит; Гонконг — особый административный район КНР, гонконгский доллар",
+  "date": "—",
+  "url": "https://en.tempo.co/amp/1826910/histories-of-the-11-currencies-of-asean-countries",
+  "publisher": "Tempo; справочные списки стран Азии",
+  "accessed": "2026-11-30",
+  "origin": "web",
+  "used_in": [
+   "thailand/history",
+   "hongkong/history",
+   "indonesia/history",
+   "philippines/history",
+   "korea/history",
+   "malaysia/history"
+  ],
+  "note": "Справочные (не официальные) издания."
  }
 ]
