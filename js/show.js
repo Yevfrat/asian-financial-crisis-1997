@@ -5,6 +5,7 @@
   var timer = 0, layer = 0, planI = 0, PLAN_MS = 4200;
 
   function d(i) { return ' style="--d:' + i + '"'; }
+  function flag(k, cls) { return '<img class="' + (cls || "fl") + '" src="img/flags/' + k + '.svg" alt="Флаг: ' + D.countries[k].name + '">'; }
   /* фотография за текстом: два слоя плавно сменяют друг друга */
   function backdrop(k) {
     var a = $("#bdA"), b = $("#bdB"), ph = k && (window.IMG || {})[k];
@@ -32,13 +33,13 @@
     },
 
     plan: function () {
-      var items = D.order.map(function (k, i) { return '<li class="in"' + d(1 + i * .6) + '><button data-k="' + k + '" style="--cc:' + D.countries[k].color + '"><i>' + (i + 1) + '</i>' + D.countries[k].name + '</button></li>'; }).join("");
+      var items = D.order.map(function (k, i) { return '<li class="in"' + d(1 + i * .6) + '><button data-k="' + k + '" style="--cc:' + D.countries[k].color + '"><i>' + (i + 1) + '</i>' + flag(k) + D.countries[k].name + '</button></li>'; }).join("");
       body('<div class="kicker in"' + d(0) + '>План выступления</div><div class="pname" id="pname"></div><ol class="plist">' + items + '<li class="in"' + d(5) + '><span class="plast"><i>7</i>Итоги и обсуждение</span></li></ol><div id="pcred"></div>', "s-plan");
       planI = 0;
       function show(i, first) {
         planI = i; var k = D.order[i], c = D.countries[k];
         document.documentElement.style.setProperty("--c", c.color);
-        var n = $("#pname"); n.innerHTML = '<span>' + c.name + '</span>';
+        var n = $("#pname"); n.innerHTML = flag(k, "flag") + '<span>' + c.name + '</span>';
         n.classList.remove("go"); void n.offsetWidth; n.classList.add("go");
         document.querySelectorAll(".plist button").forEach(function (b) { b.classList.toggle("on", b.dataset.k === k); });
         $("#pcred").innerHTML = credit(k); backdrop(k);
@@ -53,7 +54,7 @@
     slide: function (k, step) {
       var c = D.countries[k], s = ST.countries[k], U = window.AppUI;
       var tabs = ["О стране", "Кризис: начало", "Кризис: итоги"].map(function (t, i) { return '<span class="' + (i === step ? "on" : "") + '">' + t + '</span>'; }).join("") + '<span>Анализ на глобусе</span>';
-      var head = '<div class="steps in"' + d(0) + '>' + tabs + '</div><div class="kicker in"' + d(0) + '>' + (D.order.indexOf(k) + 1) + ' · ' + c.name + '</div>';
+      var head = '<div class="steps in"' + d(0) + '>' + tabs + '</div><div class="kicker in"' + d(0) + '>' + flag(k) + (D.order.indexOf(k) + 1) + ' · ' + c.name + '</div>';
       var tiles = null;
       if (step === 0) {
         body(head + '<h2 class="in"' + d(1) + '>' + c.name + '</h2><div class="sub in"' + d(2) + '>' + s.sub + '</div><p class="lead in"' + d(3) + '>' + s.about + '</p><div class="facts">' +

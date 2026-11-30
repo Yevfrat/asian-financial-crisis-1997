@@ -87,9 +87,10 @@
     return { day: day, night: night, info: info };
   }
 
+  var built = null;
   window.EarthReal = {
     create: function (mobile) {
-      var c = build(mobile);
+      var c = built || (built = build(mobile));
       function tex(cv) { var t = new THREE.CanvasTexture(cv); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t; }
       var uni = { uDay: { value: tex(c.day) }, uNight: { value: tex(c.night) }, uInfo: { value: tex(c.info) }, uSunDir: { value: new THREE.Vector3(-.8, .5, .05) }, uK: { value: 0 }, uT: { value: 0 } };
       var mat = new THREE.ShaderMaterial({

@@ -64,7 +64,7 @@
     var root = $("#dash"); root.hidden = false; layout();
     var h = "";
     // 1 Страна
-    h += panel("country", c.name, '<div class="banner dbn">' + (ph ? '<img class="bimg" src="' + ph.file + '" alt="">' : "") + U.cred(k) + '</div>' +
+    h += panel("country", '<img class="fl" src="img/flags/' + k + '.svg" alt="">' + c.name, '<div class="banner dbn">' + (ph ? '<img class="bimg" src="' + ph.file + '" alt="">' : "") + U.cred(k) + '</div>' +
       '<div class="tiles">' + c.tiles.map(function (t, i) { return U.tile(Object.assign({}, t, { label: t.short || t.label }), i); }).join("") + '</div>' +
       '<div class="ex"><table class="t">' + c.pre.rows.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + ' ' + U.chips(r[2]) + '</td></tr>'; }).join("") + '</table></div>');
     // 2 Время

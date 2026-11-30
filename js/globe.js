@@ -200,7 +200,7 @@
     document.addEventListener("visibilitychange", function () { vis = !document.hidden; });
     function loop() {
       requestAnimationFrame(loop);
-      if (!vis) return;
+      if (!vis || G.paused) return;
       var dt = Math.min(clock.getDelta(), .1), t = clock.elapsedTime;
       if (G.spin && !G.fly && !G.dragging && !REDUCED) { cam.position.applyAxisAngle(UP, -G.spin * dt); cam.lookAt(0, 0, 0); }
       if (G.fly) {

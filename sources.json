@@ -1286,5 +1286,26 @@
    "malaysia/history"
   ],
   "note": "Справочные (не официальные) издания."
+ },
+ {
+  "id": "S-080",
+  "country": "Региональное (6 стран)",
+  "owner": "ALL",
+  "fact": "Изображения флагов",
+  "value": "SVG-флаги Таиланда, Гонконга, Индонезии, Филиппин, Южной Кореи и Малайзии из набора flag-icons 7.2.3 (лицензия MIT)",
+  "date": "—",
+  "url": "https://github.com/lipis/flag-icons",
+  "publisher": "flag-icons (lipis), через jsDelivr",
+  "accessed": "2026-11-30",
+  "origin": "web",
+  "used_in": [
+   "thailand/history",
+   "hongkong/history",
+   "indonesia/history",
+   "philippines/history",
+   "korea/history",
+   "malaysia/history"
+  ],
+  "note": "Современные флаги; пропорции набора 4:3."
  }
 ]

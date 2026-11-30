@@ -56,7 +56,7 @@
   }
   function renderProgress() {
     var h = "", i, inC = st.mode === "slide" || st.mode === "country";
-    var label = st.mode === "intro" ? "Вступление" : st.mode === "plan" ? "План" : st.mode === "final" ? "Итоги" : st.mode === "globe" ? "Глобус" : D.countries[key()].name + " · " + (Math.min(st.step, 3) + 1) + "/4";
+    var label = st.mode === "intro" ? "Вступление" : st.mode === "plan" ? "План" : st.mode === "final" ? "Итоги" : st.mode === "game" ? "Финал" : st.mode === "globe" ? "Глобус" : D.countries[key()].name + " · " + (Math.min(st.step, 3) + 1) + "/4";
     for (i = 0; i < 6; i++) h += '<button class="pd' + (st.mode === "final" || (inC && i < st.ci) ? " done" : "") + (inC && i === st.ci ? " on" : "") + '" data-i="' + i + '" title="' + D.countries[D.order[i]].name + '" aria-label="' + D.countries[D.order[i]].name + '"></button>';
     h += '<button class="pd' + (st.mode === "final" ? " on" : "") + '" data-i="f" title="Итоги" aria-label="Итоги"></button>';
     $("#progress").innerHTML = '<span class="plab">' + label + '</span><span class="pds">' + h + '</span>';
@@ -244,17 +244,17 @@
         (v.alt !== undefined ? 'Другая оценка: ' + String(v.alt).replace(".", ",") + '%. ' : 'Единственная оценка в источниках. ') + chips(v.src) + '</div>';
     }).join("") + '</div><h3>Общие выводы</h3><div class="cards3">' + D.final.cards.map(function (c) { return '<div class="sol"><h4>' + c.t + '</h4><div>' + c.text + '</div><div>' + chips(c.src) + '</div></div>'; }).join("") + '</div>' +
       '<h3>Вопросы для обсуждения</h3><ol class="qs">' + D.final.questions.map(function (q) { return '<li>' + q + '</li>'; }).join("") + '</ol>' +
-      '<p><button class="btn" id="fGlobe">🌍 К глобусу</button> <button class="btn" id="fAgain">↺ Сначала</button></p>';
+      '<p><button class="btn primary" id="fGame">🎲 Финальное голосование</button> <button class="btn" id="fGlobe">🌍 К глобусу</button> <button class="btn" id="fAgain">↺ Сначала</button></p>';
     panelBody.innerHTML = h; panelBody.scrollTop = 0; panelBody.classList.remove("fade"); void panelBody.offsetWidth; panelBody.classList.add("fade");
     panelBody.querySelectorAll(".barrow").forEach(function (b) { b.addEventListener("click", function () { var a = $("#alt-" + b.dataset.k); a.hidden = !a.hidden; }); });
-    $("#fGlobe").addEventListener("click", toGlobe); $("#fAgain").addEventListener("click", goIntro);
+    $("#fGlobe").addEventListener("click", toGlobe); $("#fAgain").addEventListener("click", goIntro); $("#fGame").addEventListener("click", toGame);
     renderProgress();
   }
 
   /* ---------- переходы: вступление → план → (о стране → кризис 1 → кризис 2 → дашборд) × 6 → итоги ---------- */
   function wide() { return window.innerWidth >= 900 && window.innerHeight >= 420; }
   function setColor(c) { document.documentElement.style.setProperty("--c", c); }
-  function leave() { if (window.Dash) Dash.unmount(); clearTimers(); disposeSim(); Charts.destroyAll(); Show.hide(); Globe.setBars(false); Globe.light(false); $("#tip").hidden = true; }
+  function leave() { if (window.Finale) Finale.stop(); if (window.Dash) Dash.unmount(); clearTimers(); disposeSim(); Charts.destroyAll(); Show.hide(); Globe.setBars(false); Globe.light(false); $("#tip").hidden = true; }
   function nextLabel(t) { $("#btnNext").textContent = t || "Далее →"; }
   function goIntro() { leave(); setMode("intro"); setColor("#00e5ff"); Show.intro(); renderProgress(); nextLabel(); }
   function goPlan() { leave(); setMode("plan"); Show.plan(); renderProgress(); nextLabel(); }
@@ -275,13 +275,16 @@
     else { later(function () { Globe.flyTo(key(), after); }, 300); }
     nextLabel();
   }
-  function toFinal() { leave(); setMode("final"); Globe.flyHome(true); Globe.setBars(true); Globe.light(true); renderFinal(); nextLabel("Сначала ↺"); }
+  function toFinal() { leave(); setMode("final"); Globe.flyHome(true); Globe.setBars(true); Globe.light(true); renderFinal(); nextLabel(); }
+  function toGame() { leave(); setMode("game"); setColor("#ffcf5a"); Finale.start(); renderProgress(); nextLabel("Сначала ↺"); }
   function toGlobe() { leave(); setMode("globe"); Globe.flyHome(); setColor("#00e5ff"); renderProgress(); nextLabel(); }
   function next() {
     if (st.mode === "intro") return goPlan();
     if (st.mode === "plan" || st.mode === "globe") return goSlide(0, 0);
     if (st.mode === "slide") return st.step < 2 ? goSlide(st.ci, st.step + 1) : goCountry(st.ci);
     if (st.mode === "country") return st.ci < 5 ? goSlide(st.ci + 1, 0) : toFinal();
+    if (st.mode === "final") return toGame();
+    if (st.mode === "game") return Finale.done() ? goIntro() : undefined;   // сначала нужно проголосовать
     return goIntro();
   }
   function prev() {
@@ -289,6 +292,7 @@
     if (st.mode === "slide") return st.step > 0 ? goSlide(st.ci, st.step - 1) : (st.ci > 0 ? goCountry(st.ci - 1) : goPlan());
     if (st.mode === "country") return goSlide(st.ci, 2);
     if (st.mode === "final") return goCountry(5);
+    if (st.mode === "game") return toFinal();
   }
 
   /* ---------- источники (модальное окно) ---------- */
@@ -325,7 +329,7 @@
   $("#btnPrev").addEventListener("click", prev);
   tabs.addEventListener("click", function (e) { var b = e.target.closest("button"); if (b && st.mode === "country") { st.si = +b.dataset.i; renderSection(); } });
   document.addEventListener("keydown", function (e) {
-    if (e.target.matches("input,select,textarea")) return;
+    if (e.target.matches && e.target.matches("input,select,textarea")) return;
     if (e.key === "ArrowRight") next();
     else if (e.key === "ArrowLeft") prev();
     else if (e.key === "Escape") { if (!$("#modal").hidden) $("#modal").hidden = true; else toGlobe(); }
@@ -352,6 +356,6 @@
     $("#tipX").addEventListener("click", function () { tip.hidden = true; });
   };
   window.AppUI = { go: goCountry, fin: toFinal, glob: toGlobe, tile: tile, animTiles: animTiles, chips: chips, photo: photo, cred: cred, numFT: numFT };
-  window.__app = { st: st, goSlide: goSlide, goPlan: goPlan, goIntro: goIntro, goCountry: goCountry, next: next, prev: prev, toFinal: toFinal, toGlobe: toGlobe };
+  window.__app = { st: st, toGame: toGame, goSlide: goSlide, goPlan: goPlan, goIntro: goIntro, goCountry: goCountry, next: next, prev: prev, toFinal: toFinal, toGlobe: toGlobe };
   goIntro();
 })();

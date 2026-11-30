@@ -96,3 +96,8 @@ Tartib: Kirish (Yer yon tomondan, quyosh chiqishi, jamoa ma'lumoti) → Reja (da
 - Kirish: Yerning yarmi ko'rinadi va aylanadi, quyosh chetidan yoritadi. Yer teksturasi, bulutlar va tungi chiroqlar kod bilan chiziladi (`js/earth.js`, rasm yuklanmagan) — bu bezak, ma'lumot emas.
 - Kurs grafigi va vaqt slayderi faqat tekshirilgan ma'lumot bor davr bilan cheklangan; keyingi oylar «дальше нет проверенных данных» deb belgilanadi (avval oxirgi qiymat 1998 oxirigacha ko'rsatilardi).
 - Dashboard matni kattalashtirildi va kichik ekranda kesilmaydigan qilindi; yakuniy globusdagi ustunlarga davlat nomi va foiz yozildi; simulyatorlar yopilganda WebGL konteksti bo'shatiladi.
+
+## v10 — bayroqlar va yakuniy o'yin
+- Reja slaydida (rasm almashganda) davlat bayrog'i hilpirab chiqadi; bayroqlar ro'yxatda, davlat slaydlarida va dashboard sarlavhasida ham bor (`img/flags/`, flag-icons 7.2.3, MIT, S-080).
+- Yakunlardan keyin «Финальное голосование»: «Разнести планету» (atom bomba / meteorit / Dumning qaytishi) yoki «Мир» («Фух… спасибо» → «Хотя… стоп» → baribir portlaydi). Oxirida «СПАСИБО ЗА ВНИМАНИЕ!» va hazil rasmlar. Kod: `js/finale.js`.
+- Hazil rasmlari (`img/memes/`) taqdimot muallifi tomonidan berilgan; ularning mualliflik huquqi va litsenziyasi noma'lum. Rasmni olib tashlash yoki yozuvini o'zgartirish: `js/story.js` → `memes`.
