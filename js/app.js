@@ -254,13 +254,14 @@
   /* ---------- переходы: вступление → план → (о стране → кризис 1 → кризис 2 → дашборд) × 6 → итоги ---------- */
   function wide() { return window.innerWidth >= 900 && window.innerHeight >= 420; }
   function setColor(c) { document.documentElement.style.setProperty("--c", c); }
-  function leave() { if (window.Finale) Finale.stop(); if (window.Dash) Dash.unmount(); clearTimers(); disposeSim(); Charts.destroyAll(); Show.hide(); Globe.setBars(false); Globe.light(false); $("#tip").hidden = true; }
+  function leave() { Ovoz.sfx("whoosh"); if (window.Finale) Finale.stop(); if (window.Dash) Dash.unmount(); clearTimers(); disposeSim(); Charts.destroyAll(); Show.hide(); Globe.setBars(false); Globe.light(false); $("#tip").hidden = true; }
   function nextLabel(t) { $("#btnNext").textContent = t || "Далее →"; }
   function goIntro() { leave(); setMode("intro"); setColor("#00e5ff"); Show.intro(); renderProgress(); nextLabel(); }
   function goPlan() { leave(); setMode("plan"); Show.plan(); renderProgress(); nextLabel(); }
   function goSlide(i, step) {
     if (i < 0 || i > 5) return;
     leave(); st.ci = i; st.step = step || 0; setMode("slide"); setColor(C().color);
+    if (st.step === 1) Ovoz.sfx("alarm", .3);         // «Кризис: начало»
     Show.slide(key(), st.step); renderProgress(); nextLabel();
   }
   function goCountry(i, si) {
@@ -275,9 +276,9 @@
     else { later(function () { Globe.flyTo(key(), after); }, 300); }
     nextLabel();
   }
-  function toFinal() { leave(); setMode("final"); Globe.flyHome(true); Globe.setBars(true); Globe.light(true); renderFinal(); nextLabel(); }
+  function toFinal() { leave(); setMode("final");Globe.flyHome(true); Globe.setBars(true); Globe.light(true); renderFinal(); nextLabel(); }
   function toGame() { leave(); setMode("game"); setColor("#ffcf5a"); Finale.start(); renderProgress(); nextLabel("Сначала ↺"); }
-  function toGlobe() { leave(); setMode("globe"); Globe.flyHome(); setColor("#00e5ff"); renderProgress(); nextLabel(); }
+  function toGlobe() { leave(); setMode("globe");Globe.flyHome(); setColor("#00e5ff"); renderProgress(); nextLabel(); }
   function next() {
     if (st.mode === "intro") return goPlan();
     if (st.mode === "plan" || st.mode === "globe") return goSlide(0, 0);
@@ -312,6 +313,16 @@
     document.querySelectorAll("#modal [data-f]").forEach(function (b) { b.classList.toggle("on", b.dataset.f === srcFilter.f); });
     document.querySelectorAll("#modal [data-o]").forEach(function (b) { b.classList.toggle("on", b.dataset.o === srcFilter.o); });
   }
+
+  /* ---------- звук ---------- */
+  function soundButton() { var b = $("#btnFx"), on = Ovoz.on("fx"); b.classList.toggle("mute", !on); b.setAttribute("aria-pressed", on); }
+  $("#btnFx").addEventListener("click", function () { this.blur(); Ovoz.toggle("fx"); Ovoz.sfx("click"); soundButton(); });
+  soundButton();
+  // щелчок на любой кнопке; переходы и финал озвучены отдельно
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("button,a[data-sid],#cmap,#miniTl span");
+    if (b && !b.matches("#btnNext,#btnPrev,#btnGlobe,.pd,.chip,.snd,[data-a]")) Ovoz.sfx("click");
+  }, true);
 
   /* ---------- события ---------- */
   document.addEventListener("click", function (e) {

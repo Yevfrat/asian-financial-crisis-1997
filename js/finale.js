@@ -22,6 +22,7 @@
   function pop(id, caption, side, ms) {
     var m = meme(id); if (!m || !pops) return;
     var f = document.createElement("figure"); f.className = "g-pop " + side; f.innerHTML = inner(m, caption); pops.appendChild(f);
+    Ovoz.sfx("pop");
     later(function () { f.classList.add("out"); later(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 500); }, ms || 2600);
   }
   function runPops(key) { (ST.finale.pops[key] || []).forEach(function (p) { later(function () { pop(p[0], p[3], p[1]); }, p[2]); }); }
@@ -145,6 +146,7 @@
     }, function () { drop(pt); });
   }
   function explode(after) {
+    Ovoz.sfx("boom"); Ovoz.sfx("boom", .25);
     flash("#fff", 1300); shake(1100); glow.visible = false; shatter(); sparks();
     var core = sprite(TX.fire, .4, true);
     tween(2.6, function (k) { var s = .4 + 6.5 * (1 - Math.pow(1 - k, 3)); core.scale.set(s, s, 1); core.material.opacity = 1 - k; }, function () { drop(core); });
@@ -164,12 +166,13 @@
     for (var i = 0; i < 4; i++) { var f = part(new THREE.BoxGeometry(.02, .14, .13), 0xc0392b, .3); f.position.x = Math.sin(i * Math.PI / 2) * .09; f.position.z = Math.cos(i * Math.PI / 2) * .09; f.rotation.y = i * Math.PI / 2; }
     var start = new THREE.Vector3(-.55, 1.55, 1.35), end = HIT.clone().multiplyScalar(1.05);
     g.position.copy(start); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), end.clone().sub(start).normalize()); scene.add(g);
-    var num = 3; (function count() { if (num > 0) { say('<div class="g-count">' + num + '</div>'); num--; later(count, 650); } else say('<div class="g-shout red">БОМБА ПОШЛА!</div>'); })();
+    var num = 3; (function count() { if (num > 0) { say('<div class="g-count">' + num + '</div>'); Ovoz.sfx("pick"); num--; later(count, 650); } else { say('<div class="g-shout red">БОМБА ПОШЛА!</div>'); Ovoz.sfx("whistle"); } })();
     tween(1.95, function (k, t) { g.rotation.z += Math.sin(t * 22) * .006; }, function () {
       tween(1.0, function (k) { g.position.lerpVectors(start, end, k * k); }, function () { drop(g); g.children.forEach(drop); say(""); mushroom(done); });
     });
   }
   function mushroom(done) {
+    Ovoz.sfx("boom");
     flash("#fff6d8", 1100); shake(900); ring(HIT.clone().multiplyScalar(1.04), 0xffd27a, 1.5, 1.4);
     var base = HIT.clone().multiplyScalar(1.0), parts = [], i;
     var hot = new THREE.Color(0xffe0a0), mid = new THREE.Color(0xff6a1a), cold = new THREE.Color(0x6b5a52);
@@ -201,6 +204,7 @@
     var rock = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true })); scene.add(rock);
     var start = new THREE.Vector3(2.9, 1.75, 1.3), end = HIT.clone().multiplyScalar(1.08), halo = sprite(TX.fire, .95, true), acc = 0;
     say('<div class="g-shout orange">МЕТЕОРИТ НА ПОДХОДЕ!</div>');
+    Ovoz.sfx("siren"); Ovoz.sfx("whistle", 1.3);
     tween(2.6, function (k, t, dt) {
       var e = Math.pow(k, 1.7); rock.position.lerpVectors(start, end, e); rock.rotation.x += dt * 4; rock.rotation.y += dt * 3;
       var s = 1 + k * .5; rock.scale.set(s, s, s); halo.position.copy(rock.position).add(new THREE.Vector3(.04, .03, -.15)); halo.scale.setScalar(.8 + k * .55 + Math.sin(t * 30) * .05);
@@ -211,7 +215,7 @@
         })();
       }
     }, function () {
-      drop(rock); drop(halo); say(""); flash("#ffd9a0", 700); shake(700); ring(HIT.clone().multiplyScalar(1.04), 0xff7a2a, 1.7, .9);
+      drop(rock); drop(halo); say(""); Ovoz.sfx("boom"); flash("#ffd9a0", 700); shake(700); ring(HIT.clone().multiplyScalar(1.04), 0xff7a2a, 1.7, .9);
       var crater = sprite(TX.fire, .2, true, 0xffffff, true); crater.position.copy(HIT.clone().multiplyScalar(1.07));
       tween(.9, function (k) { var z = .2 + 1.7 * k; crater.scale.set(z, z, 1); }, function () { drop(crater); explode(done); });
     });
@@ -219,6 +223,7 @@
   function doom(done) {
     box.classList.add("doom");
     say('<div class="g-shout green">ДУМ ВЕРНУЛСЯ!<small>ХА-ХА-ХА-ХА!</small></div>');
+    Ovoz.sfx("siren");
     var portal = new THREE.Mesh(new THREE.TorusGeometry(.55, .045, 14, 90), new THREE.MeshBasicMaterial({ color: 0x4dff6a, transparent: true, blending: THREE.AdditiveBlending }));
     var top = new THREE.Vector3(0, 1.42, .35); portal.position.copy(top); portal.rotation.x = 1.15; scene.add(portal);
     var eye = sprite(TX.green, .2, true); eye.position.copy(top);
@@ -237,7 +242,7 @@
           });
           var hit = sprite(TX.green, .22, true, 0xffffff, true); hit.position.copy(to); bolts.push(hit);
         }
-        if (Math.random() < .4) flash("#2cff58", 160);
+        if (Math.random() < .4) { flash("#2cff58", 160); Ovoz.sfx("zap"); }
       }
     }, function () { bolts.forEach(drop); drop(portal); drop(eye); earth.position.set(0, 0, 0); box.classList.remove("doom"); say(""); explode(done); });
   }
@@ -261,15 +266,16 @@
     var a = new THREE.Vector3(-2.15 * wide, .05, 1.2), b = new THREE.Vector3(-1.1 * wide, 1.6, 1.7), c = HIT.clone().multiplyScalar(1.17), acc = 0, slow = false;
     ball.position.copy(a); scene.add(ball);
     later(function () {
+      Ovoz.sfx("whoosh");
       tween(3.2, function (k, t, dt) {
         var e = Math.sin(k * Math.PI / 2), u = 1 - e;   // к концу — «замедленная съёмка»
         ball.position.set(u * u * a.x + 2 * u * e * b.x + e * e * c.x, u * u * a.y + 2 * u * e * b.y + e * e * c.y, u * u * a.z + 2 * u * e * b.z + e * e * c.z);
         ball.rotation.x -= dt * 9 * (1 - k * .75);
-        if (!slow && k > .55) { slow = true; say('<div class="g-shout orange">ДЕРЖИМ ДЫХАНИЕ…</div>'); }
+        if (!slow && k > .55) { slow = true; say('<div class="g-shout orange">ДЕРЖИМ ДЫХАНИЕ…</div>'); Ovoz.sfx("drumroll"); }
         acc += dt; if (acc > .05) { acc = 0; (function () { var tr = sprite(TX.fire, .22, true); tr.material.opacity = .5; tr.position.copy(ball.position); tween(.45, function (q) { tr.material.opacity = .5 * (1 - q); }, function () { drop(tr); }); })(); }
       }, function () {
         drop(ball); scene.remove(lamp); scene.remove(amb); if (f.parentNode) f.classList.add("out");
-        say('<div class="g-shout red huge">ТРЁХОЧКОВЫЙ!<small>🏀</small></div>'); flash("#ffd9a0", 700); shake(800); ring(HIT.clone().multiplyScalar(1.04), 0xff9a2a, 1.7, .9);
+        say('<div class="g-shout red huge">ТРЁХОЧКОВЫЙ!<small>🏀</small></div>'); Ovoz.sfx("bounce"); Ovoz.sfx("coin", .2); flash("#ffd9a0", 700); shake(800); ring(HIT.clone().multiplyScalar(1.04), 0xff9a2a, 1.7, .9);
         later(function () { say(""); explode(done); }, 900);
       });
     }, 900);
@@ -299,11 +305,12 @@
   function pablo(done) {
     function big(id, title) { var m = meme(id); say('<div class="g-ask"><h2>' + title + '</h2>' + (m ? '<figure class="g-big">' + inner(m, "") + '</figure>' : "") + '</div>'); }
     box.classList.add("dark"); spinSpeed = .03;
-    big("confused", "Всё равно?! Серьёзно?");
-    later(function () { say('<div class="g-peace think"><h2>Тогда решать будет…</h2><div class="g-think">🥁<i>.</i><i>.</i><i>.</i></div></div>'); }, 2400);
-    later(function () { big("pablo", "ПАБЛО!"); flash("#fff", 500); shake(500); }, 4600);
+    big("confused", "Всё равно?! Серьёзно?"); Ovoz.sfx("unpick", .1);
+    later(function () { say('<div class="g-peace think"><h2>Тогда решать будет…</h2><div class="g-think">🥁<i>.</i><i>.</i><i>.</i></div></div>'); Ovoz.sfx("drumroll"); }, 2400);
+    later(function () { big("pablo", "ПАБЛО!"); Ovoz.sfx("fanfare"); flash("#fff", 500); shake(500); }, 4600);
     later(function () {
       box.classList.remove("dark"); say('<div class="g-shout orange">БЗ-З-З-З… ПАБЛО ЛЕТИТ!</div>'); runPops("pablo");
+      [0, 1500, 3000, 4500].forEach(function (ms) { later(function () { Ovoz.sfx("buzz"); }, ms); });
       flyTexture(function (tex, ratio) {
         var halo = sprite(TX.smoke, 1.4, true); halo.material.opacity = .4;
         var fly = sprite(tex, 1, false);
@@ -315,7 +322,7 @@
           var r = 2.7 * (1 - k), g = k * Math.PI * 4.2 + .4;
           place(Math.cos(g) * r + Math.sin(t * 23) * .05, .15 + Math.sin(g * 1.6) * r * .45 + Math.cos(t * 31) * .04, 1.35 + Math.sin(g) * .25 * (1 - k), .75 + .25 * k, t);
         }, function () {
-          say('<div class="g-shout red">ПАБЛО СЕЛ НА КРАСНУЮ КНОПКУ! 🔴</div>');
+          say('<div class="g-shout red">ПАБЛО СЕЛ НА КРАСНУЮ КНОПКУ! 🔴</div>'); Ovoz.sfx("siren");
           tween(1.7, function (k, t) { place(Math.sin(t * 40) * .015, .15, 1.35, 1 + 2.3 * k * k, t); }, function () { drop(fly); drop(halo); say(""); explode(done); });
         });
       });
@@ -343,12 +350,14 @@
   }
   function peace() {
     say('<div class="g-peace"><h2 class="g-thanks">Фух… Огромное спасибо! 🙏</h2><p>Планета спасена. Какие же вы хорошие люди!</p></div>'); floaters(["🕊️", "💚", "🌿", "✨", "🌍"]);
+    Ovoz.sfx("coin"); Ovoz.sfx("coin", .35);
     spinSpeed = .35; glow.material.color.setRGB(.75, 1.25, 1);
     later(function () {
-      say('<div class="g-peace think"><h2>Хотя… стоп.</h2><div class="g-think">🤔<i>.</i><i>.</i><i>.</i></div></div>'); box.classList.add("dark"); spinSpeed = .02; glow.material.color.setRGB(1, .55, .45);
+      say('<div class="g-peace think"><h2>Хотя… стоп.</h2><div class="g-think">🤔<i>.</i><i>.</i><i>.</i></div></div>'); box.classList.add("dark");
+      Ovoz.sfx("unpick"); Ovoz.sfx("drumroll", .5); spinSpeed = .02; glow.material.color.setRGB(1, .55, .45);
       runPops("think"); tween(2.7, function (k) { cam.position.z = 4.5 - 1.1 * k * k; });
     }, 3400);
-    later(function () { say('<div class="g-shout red huge">ВСЁ РАВНО ВЗОРВУ!<small>😈</small></div>'); shake(1200); flash("#ff2a2a", 500); runPops("blow"); }, 6600);
+    later(function () { say('<div class="g-shout red huge">ВСЁ РАВНО ВЗОРВУ!<small>😈</small></div>'); Ovoz.sfx("alarm"); shake(1200); flash("#ff2a2a", 500); runPops("blow"); }, 6600);
     later(function () {
       box.classList.remove("dark"); clearPops(); tween(.8, function (k) { cam.position.z = 3.4 + 1.1 * k; });
       [meteor, bomb, hoop][Math.floor(Math.random() * 3)](function () { end("peace"); });
@@ -357,6 +366,7 @@
   /* «Спасибо за внимание»: шесть карточек, по очереди сменяющихся, пока не покажутся все картинки */
   function end(kind) {
     finished = true; document.body.classList.add("g-done"); clearPops();
+    Ovoz.sfx("fanfare", .3);
     var set = ST.finale[kind] || ST.finale.destroy;
     function cap(m) { return m[kind] || m.destroy; }
     var pool = ST.memes.slice(), i, j, t;
@@ -388,7 +398,7 @@
   function halt() { run++; clearTimeout(nudgeT); timers.forEach(clearTimeout); timers = []; tweens = []; }
   function reset() { halt(); clearPops(); box.className = ""; spinSpeed = .12; teardown(); setup(); }
   function act(a) {
-    clearTimeout(nudgeT); clearPops();
+    clearTimeout(nudgeT); clearPops(); Ovoz.sfx("click");
     if (a === "menu") weapons();
     else if (a === "back") choice();
     else if (a === "again") { reset(); choice(); }

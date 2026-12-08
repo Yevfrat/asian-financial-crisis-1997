@@ -13,6 +13,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 #top{position:fixed;inset:0 0 auto 0;height:54px;display:flex;justify-content:space-between;align-items:center;padding:0 14px;z-index:20;background:linear-gradient(#04050fee,#04050f00)}
 .brand{font-weight:800;letter-spacing:.08em;font-size:15px;color:var(--c);text-shadow:0 0 12px var(--c)}
 .top-actions{display:flex;gap:8px}
+/* кнопки звука: видны и во время финала */
+.btn.snd{position:relative}
+.btn.snd.mute{opacity:.45}
+.btn.snd.mute::after{content:"";position:absolute;left:20%;right:20%;top:50%;border-top:2px solid #ff5d6c;transform:rotate(-35deg)}
+body.mode-game .top-actions .snd{visibility:visible}
+@media (max-width:520px){#top .brand{display:none}#top .top-actions{margin-left:auto;gap:5px}#top .btn.snd{padding:5px 6px}}
 #stage{position:fixed;inset:0 0 60px 0}
 #globeWrap{position:absolute;left:0;top:0;width:100%;height:100%;transition:width .8s ease,height .8s ease}
 #globeCanvas{width:100%;height:100%;display:block;cursor:grab}

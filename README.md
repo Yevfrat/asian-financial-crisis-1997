@@ -110,3 +110,9 @@ Tartib: Kirish (Yer yon tomondan, quyosh chiqishi, jamoa ma'lumoti) → Reja (da
 - Rasmlar, izohlar va reaksiyalar: `js/story.js` → `memes`, `finale`.
 - Tuzatildi: portlash olovi, chaqmoqlar va to‘lqin halqalari endi Yer oldida ko‘rinadi (avval shar ortida yashirinib qolardi); telefonda sayyora ekranga sig‘adi.
 - Yuborilgan rasmlardan bittasi (haqiqiy bolaning yuzi tushirilgan surat) ataylab qo'shilmadi.
+
+## v12 — tovush effektlari
+- Tovushlar brauzerning o'zida yaratiladi (`js/audio.js`, Web Audio): audio fayl yo'q, mualliflik huquqi muammosi yo'q.
+- Slaydlarda **fon musiqasi yo'q** (foydalanuvchi talabi).
+- Yuqorida 🔊 tugmasi; tanlov brauzerda eslab qolinadi. Ovoz birinchi bosishdan keyin chiqadi.
+- Slayd o'tishlari, «Кризис: начало» da signal; yakuniy ovoz berishdagi har bir hodisaning o'z tovushi bor.
