@@ -300,14 +300,14 @@
       } catch (e) { fallback(); }
     };
     img.onerror = function () { if (session === run) fallback(); };
-    img.src = m ? m.file : "";
+    if (!m) return fallback();   // без картинки Пабло — эмодзи-муха
   }
   function pablo(done) {
     function big(id, title) { var m = meme(id); say('<div class="g-ask"><h2>' + title + '</h2>' + (m ? '<figure class="g-big">' + inner(m, "") + '</figure>' : "") + '</div>'); }
     box.classList.add("dark"); spinSpeed = .03;
-    big("confused", "Всё равно?! Серьёзно?"); Ovoz.sfx("unpick", .1);
+    big("confused", "Всё равно?! Серьёзно? 🤨"); Ovoz.sfx("unpick", .1);
     later(function () { say('<div class="g-peace think"><h2>Тогда решать будет…</h2><div class="g-think">🥁<i>.</i><i>.</i><i>.</i></div></div>'); Ovoz.sfx("drumroll"); }, 2400);
-    later(function () { big("pablo", "ПАБЛО!"); Ovoz.sfx("fanfare"); flash("#fff", 500); shake(500); }, 4600);
+    later(function () { big("pablo", "ПАБЛО! 🪰"); Ovoz.sfx("fanfare"); flash("#fff", 500); shake(500); }, 4600);
     later(function () {
       box.classList.remove("dark"); say('<div class="g-shout orange">БЗ-З-З-З… ПАБЛО ЛЕТИТ!</div>'); runPops("pablo");
       [0, 1500, 3000, 4500].forEach(function (ms) { later(function () { Ovoz.sfx("buzz"); }, ms); });
@@ -336,7 +336,7 @@
     say('<div class="g-vote"><div class="g-head"><div class="g-kicker">Финальное голосование</div><h2>Судьба планеты — в ваших руках!</h2></div>' +
       '<div class="g-choice three"><button class="g-btn bad" data-a="menu">💥<b>Разнести планету</b></button><button class="g-btn good" data-a="peace">🕊️<b>Мир во всём мире</b></button><button class="g-btn idk" data-a="pablo">🤷<b>Мне всё равно</b></button></div></div>');
     // если никто не голосует — напоминание
-    clearTimeout(nudgeT); nudgeT = setTimeout(function () { var n = ST.finale.nudge; if (box && ui.querySelector("[data-a=menu]")) pop(n[0], n[1], "right nudge", 600000); }, 9000);   // висит, пока не проголосуют
+    clearTimeout(nudgeT); nudgeT = setTimeout(function () { var n = ST.finale.nudge; if (n && box && ui.querySelector("[data-a=menu]")) pop(n[0], n[1], "right nudge", 600000); }, 9000);   // висит, пока не проголосуют
   }
   function weapons() {
     say('<div class="g-vote"><div class="g-head"><div class="g-kicker">Режим разрушения включён 😈</div><h2>Чем будем разносить?</h2></div>' +
@@ -363,7 +363,7 @@
       [meteor, bomb, hoop][Math.floor(Math.random() * 3)](function () { end("peace"); });
     }, 9000);
   }
-  /* «Спасибо за внимание»: шесть карточек, по очереди сменяющихся, пока не покажутся все картинки */
+  /* «Спасибо за внимание»: до шести карточек; если картинок больше, они сменяются по очереди */
   function end(kind) {
     finished = true; document.body.classList.add("g-done"); clearPops();
     Ovoz.sfx("fanfare", .3);
@@ -378,7 +378,7 @@
     var figs = shown.map(function (m, i) {
       return '<figure style="--d:' + i + ';--r:' + ((i % 2 ? 1 : -1) * (2 + (i * 1.7) % 4)).toFixed(1) + 'deg"><div class="card">' + inner(m, cap(m)) + '</div></figure>';
     }).join("");
-    say('<div class="g-end"><h2 class="g-title">СПАСИБО ЗА ВНИМАНИЕ!</h2><p class="g-punch">' + set.punch + '</p><div class="g-memes">' + figs + '</div>' +
+    say('<div class="g-end"><h2 class="g-title">СПАСИБО ЗА ВНИМАНИЕ!</h2><p class="g-punch">' + set.punch + '</p><div class="g-memes n' + N + '">' + figs + '</div>' +
       '<div class="g-ticker"><span>' + set.ticker.concat(set.ticker).join(" ✦ ") + '</span></div>' +
       '<div class="g-btns"><button class="btn" data-a="again">↺ Голосовать ещё раз</button><button class="btn primary" data-a="home">В начало</button></div></div>');
     box.classList.add("ended");

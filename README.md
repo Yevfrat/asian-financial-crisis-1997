@@ -116,3 +116,8 @@ Tartib: Kirish (Yer yon tomondan, quyosh chiqishi, jamoa ma'lumoti) → Reja (da
 - Slaydlarda **fon musiqasi yo'q** (foydalanuvchi talabi).
 - Yuqorida 🔊 tugmasi; tanlov brauzerda eslab qolinadi. Ovoz birinchi bosishdan keyin chiqadi.
 - Slayd o'tishlari, «Кризис: начало» da signal; yakuniy ovoz berishdagi har bir hodisaning o'z tovushi bor.
+
+## v13 — faqat ikkita meme
+- Yakuniy o'yinda ikkita rasm qoldi: «It's haram bro» (`haram.jpg`) va bir-biriga qarab turgan ikki kalla (`heads.jpg`). Qolgan 18 tasi o'chirildi.
+- «Спасибо за внимание» ekranida ikkalasi katta va o'rtada turadi (almashinish yo'q).
+- Haski eslatmasi va boshqa reaksiya-rasmlar yo'q; Pablo endi 🪰 emoji ko'rinishida. v10–v11 dagi rasmlar haqidagi gaplar eskirgan.

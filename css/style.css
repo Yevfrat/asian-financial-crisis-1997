@@ -651,6 +651,8 @@ body.mode-game #panel,body.mode-intro #panel,body.mode-plan #panel,body.mode-sli
 .g-memes .card{background:#fff;color:#111;border-radius:10px;padding:6px 6px 4px;box-shadow:0 12px 30px #000c,0 0 22px #ffb34766;transition:transform .32s ease}
 .g-memes .card.turn{transform:rotateY(90deg)}
 .g-memes .card .ph{height:min(40vh,20vw);aspect-ratio:auto;width:100%;max-height:none}
+/* всего две картинки — крупно и по центру */
+@media (min-width:900px){.g-memes.n2{grid-template-columns:repeat(2,min(43vh,36vw));justify-content:center;gap:4vw}.g-memes.n2 .card .ph{height:min(41vh,34vw)}.g-memes.n2 figure:hover{transform:scale(1.1) rotate(0)}}
 @media (max-width:899px){
   .g-choice.four{grid-template-columns:1fr 1fr}
   .g-pop{width:38vw}
@@ -660,3 +662,4 @@ body.mode-game #panel,body.mode-intro #panel,body.mode-plan #panel,body.mode-sli
   .g-big{width:70vw}
   .g-memes .card .ph{height:52vw}
 }
+.g-end{padding-top:52px}   /* кнопка звука сверху не закрывает заголовок */
