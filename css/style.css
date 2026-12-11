@@ -696,14 +696,6 @@ body.mode-game #panel,body.mode-intro #panel,body.mode-plan #panel,body.mode-sli
 #story{position:absolute;inset:0;z-index:8;overflow:hidden;background:#03040d;--sc:#5ab8ff}
 #story[hidden]{display:none}
 body.mode-story #globeWrap,body.mode-story #globeHud,body.mode-story #panel,body.mode-story .brand{visibility:hidden}
-.st-bg{position:absolute;inset:0;opacity:0;transition:opacity 1.4s}
-.st-bg.on{opacity:1}
-.st-bg.calm{background:radial-gradient(ellipse at 50% 50%,#143a7e 0,#071235 42%,#03040d 78%)}
-.st-bg.alarm{background:radial-gradient(ellipse at 50% 42%,#571029 0,#1d0717 45%,#04030b 80%)}
-.st-bg.deep{background:radial-gradient(ellipse at 50% 42%,#8a0b16 0,#2c040b 48%,#060205 82%)}
-.st-bg.hope{background:radial-gradient(ellipse at 50% 55%,#0d5a4c 0,#06222c 45%,#03070f 80%)}
-.st-bg.deep.on{animation:redpulse 1.5s ease-in-out infinite}
-@keyframes redpulse{50%{filter:brightness(1.5)}}
 .st-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .st-canvas.shake{animation:quake .09s linear infinite}
 .st-pins{position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -712,7 +704,7 @@ body.mode-story #globeWrap,body.mode-story #globeHud,body.mode-story #panel,body
 .st-pop{position:absolute;translate:-50% -50%;white-space:nowrap;font-size:min(4.2vw,6.4vh);font-weight:900;color:#fff;text-shadow:0 0 16px #ff1f3d,0 0 34px #ff1f3d,0 3px 0 #7a0014;animation:stpop 3.2s ease-out both}
 .st-pins:has(.st-ring) .st-pin{opacity:0!important}   /* итоги года: название уже есть в самой цифре */
 .st-pop.word{font-size:max(16px,2.8vh)}
-.st-ring{position:absolute;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;white-space:nowrap;padding:2px 14px 4px;border-radius:14px;background:rgba(40,3,12,.9);border:1.5px solid #ff5d6c;box-shadow:0 0 20px #ff2f4f;animation:ringIn .55s cubic-bezier(.2,1.9,.35,1) both}
+.st-ring{position:absolute;translate:-50% -50%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;white-space:nowrap;padding:2px 6px 4px;border-radius:14px;background:rgba(40,3,12,.9);border:1.5px solid #ff5d6c;box-shadow:0 0 20px #ff2f4f;animation:ringIn .55s cubic-bezier(.2,1.9,.35,1) both}
 .st-ring small{font-size:max(11px,1.5vh);color:#ffc7ce;font-weight:700}
 .st-ring b{font-size:max(21px,4vh);line-height:1.1}
 .st-ring.good{background:rgba(3,40,28,.9);border-color:#39ffb0;box-shadow:0 0 20px #1fffa0}

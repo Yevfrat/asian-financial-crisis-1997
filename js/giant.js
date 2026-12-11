@@ -1,14 +1,14 @@
 /* «Кризис в одной руке» — 3D-хроника 1996–1999: великан (кризис) держит мир и по очереди сжимает страны.
    Управление: «Далее» / «Назад», ← →, точки на шкале, пробел — пауза.
-   Числа и даты — из data.js (src — номера источников). Великан, руки и монеты — образ для объяснения, а не данные. */
+   Числа и даты — из data.js (src — номера источников). Великан, руки и монеты — образ для объяснения, а не данные.
+   Сама фигура великана — js/titan.js. */
 (function () {
   var D = window.DATA;
   var REDUCED = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var R = 1.3, LAT0 = 11, LON0 = 113, HS = 1.35;   // радиус мира, вид на Азию, размер ладоней
+  var R = 1.3, LAT0 = 11, LON0 = 113, GS = .78, GPOS = [0, -4.32, -2.5];   // радиус мира, вид на Азию, размер и место великана
   var ORDER = ["thailand", "philippines", "malaysia", "indonesia", "hongkong", "korea"];   // в этом порядке приходил кризис
   var SPOT = { thailand: [15, 101], philippines: [13, 122], malaysia: [4, 102.5], indonesia: [-3, 114], hongkong: [22.3, 114.2], korea: [36.5, 127.8] };
   /* куда вокруг мира ставить итоги года (в радиусах шара) */
-  var RING = { korea: [.98, -.92], hongkong: [1.36, -.2], philippines: [1.28, .52], indonesia: [0, 1.12], malaysia: [-1.28, .52], thailand: [-1.36, -.28] };
   var PIN = { thailand: [-52, -6], philippines: [52, 6], malaysia: [-56, 18], indonesia: [8, 30], hongkong: [44, -16], korea: [34, -22] };
 
   /* ---------- что происходит на каждом шаге ---------- */
@@ -49,158 +49,162 @@
       set: { thailand: [null, "рост 1999: +4,0%"], philippines: [null, "рост 1999: +3,2%"], malaysia: [null, "рост 1999: +5,4%"], indonesia: [null, "рост 1999: +0,2%"], hongkong: [null, "привязка устояла"], korea: [null, "рост 1999: ≈ +10%"] }, src: ["S-017", "S-045"] }
   ];
   var MOOD = {
-    calm: { rim: 0x3d8bff, k: .55, gy: -.7, tint: [1, 1, 1], sc: "#5ab8ff" },
-    alarm: { rim: 0xff2f4f, k: 1.15, gy: 0, tint: [.86, .78, .8], sc: "#ff5d6c" },
-    deep: { rim: 0xff1020, k: 1.6, gy: .16, tint: [.78, .5, .5], sc: "#ff3347" },
-    hope: { rim: 0x2fe6a0, k: .65, gy: -.7, tint: [1.02, 1.05, 1.05], sc: "#39ffb0" }
+    calm: { gy: 0, tint: [1, 1, 1], sc: "#5ab8ff", top: 0x0a1736, low: 0x02040c, glow: 0x1f66dd, light: 0x3d8bff, bloom: .5, cam: [0, .55, 7.15], look: .42, ember: .35 },
+    alarm: { gy: .24, tint: [.9, .8, .82], sc: "#ff5d6c", top: 0x22070f, low: 0x060206, glow: 0xc21c38, light: 0xff2f4f, bloom: .65, cam: [.45, .2, 6.9], look: .34, ember: .65 },
+    deep: { gy: .68, tint: [.8, .52, .5], sc: "#ff3347", top: 0x300507, low: 0x080102, glow: 0xee2a10, light: 0xff2012, bloom: .85, cam: [0, -.55, 6.8], look: .56, ember: 1 },
+    hope: { gy: .02, tint: [1.02, 1.05, 1.05], sc: "#39ffb0", top: 0x05261f, low: 0x020807, glow: 0x18a878, light: 0x2fe6a0, bloom: .55, cam: [-.35, .55, 7.1], look: .4, ember: .5 }
   };
 
-  var box, canvas, rn, scene, cam, raf = 0, alive = false, step = 0, playing = true, timer = 0, lastT = 0, T = 0;
-  var globeG, earthG, earth, giant, head, face, faceMat, faceCv, aura, bodyMat, handMat, handL, handR, armL, armR;
-  var countries = {}, coins = [], bursts = [], tweens = [], script = [], seg = null, shown = {}, onChange = null, baseQ, UP, C;
-  var squash, impulse = 0, mood = "calm", yawT = 0, yaw = 0, lookX = 0, token = 0;
+  var box, canvas, rn, scene, cam, composer, bloom, raf = 0, alive = false, step = 0, playing = true, timer = 0, lastT = 0, T = 0;
+  var globeG, earthG, earth, titan, env, shade, embers, bg, lights;
+  var countries = {}, coins = [], bursts = [], tweens = [], shown = {}, onChange = null, baseQ, UP, C;
+  var script = { L: [], R: [] }, cur = { L: null, R: null }, last = { L: null, R: null };
+  var squash, impulse = 0, mood = "calm", yawT = 0, yaw = 0, lookK = null, strain = 0, strainT = 0, effortT = 0, effort = 0, roarT = 0, kick = 0, camPos, camLook = .42, heavy = true, fps = null, token = 0, quality = 1, level = 0, frameNo = 0;
 
   function V(x, y, z) { return new THREE.Vector3(x, y, z); }
   function ll(lat, lon, r) { var p = (90 - lat) * Math.PI / 180, t = (lon + 180) * Math.PI / 180; return V(-r * Math.sin(p) * Math.cos(t), r * Math.cos(p), r * Math.sin(p) * Math.sin(t)); }
   function ease(k) { return k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; }
+  function easeIn(k) { return k * k * k; }
+  function easeOut(k) { return 1 - Math.pow(1 - k, 3); }
   function damp(a, b, rate, dt) { return a + (b - a) * Math.min(1, dt * rate); }
   function rnd(a, b) { return a + Math.random() * (b - a); }
   function tween(d, fn, done) { tweens.push({ d: d, t: 0, fn: fn, done: done }); }
   function sfx(n, delay) { if (window.Ovoz) Ovoz.sfx(n, delay); }
 
-  /* ---------- материалы и картинки на холсте ---------- */
-  function titan(base) {   // тёмный силуэт со светящимся краем
-    return new THREE.ShaderMaterial({
-      uniforms: { uRim: { value: new THREE.Color(0x3d8bff) }, uBase: { value: new THREE.Color(base) }, uK: { value: .5 } },
-      vertexShader: "varying vec3 vN; varying vec3 vV; void main(){ vN = normalize(normalMatrix*normal); vec4 mv = modelViewMatrix*vec4(position,1.0); vV = -mv.xyz; gl_Position = projectionMatrix*mv; }",
-      fragmentShader: "uniform vec3 uRim; uniform vec3 uBase; uniform float uK; varying vec3 vN; varying vec3 vV; void main(){ vec3 N = normalize(vN); float f = 1.0 - abs(dot(N, normalize(vV))); float l = max(dot(N, normalize(vec3(-0.35,0.65,0.7))), 0.0); vec3 c = uBase*(0.5+1.0*l) + uRim*(pow(f,2.4)*1.15*uK + l*0.05*uK); gl_FragColor = vec4(c,1.0); }"
-    });
-  }
+  /* ---------- картинки на холсте ---------- */
   function canvasTex(w, h, draw) { var c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); return new THREE.CanvasTexture(c); }
   function glowTex() {
     return canvasTex(128, 128, function (x) { var g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, "rgba(255,255,255,.9)"); g.addColorStop(.4, "rgba(255,255,255,.32)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
   }
-  /* лицо великана — символ кризиса: злые глаза и падающий график вместо рта */
-  function drawFace(m) {
-    var x = faceCv.getContext("2d"), col = { calm: "#6fb4ff", alarm: "#ff3d4f", deep: "#ff2335", hope: "#ffd166" }[m];
-    x.clearRect(0, 0, 512, 512); x.lineCap = "round"; x.lineJoin = "round"; x.strokeStyle = col; x.fillStyle = col; x.shadowColor = col; x.shadowBlur = 36;
-    function line(p, w) { x.lineWidth = w; x.beginPath(); x.moveTo(p[0], p[1]); for (var i = 2; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.stroke(); }
-    function poly(p) { x.beginPath(); x.moveTo(p[0], p[1]); for (var i = 2; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.closePath(); x.fill(); }
-    if (m === "calm" || m === "hope") {
-      [160, 352].forEach(function (ex) { x.lineWidth = 17; x.beginPath(); x.arc(ex, 168, 42, .18 * Math.PI, .82 * Math.PI); x.stroke(); });
-      if (m === "calm") line([130, 356, 200, 340, 268, 352, 382, 322], 18);
-      else { line([116, 400, 196, 346, 248, 370, 372, 270], 22); poly([404, 246, 394, 308, 342, 262]); }
-    } else {
-      poly([86, 118, 224, 184, 208, 226, 104, 200]); poly([426, 118, 288, 184, 304, 226, 408, 200]);
-      line([88, 262, 178, 338, 236, 296, 318, 390, 362, 362, 410, 428], 30); poly([452, 470, 366, 456, 434, 388]);
-      if (m === "deep") { x.font = "900 96px system-ui,sans-serif"; x.textAlign = "center"; x.fillText("$", 256, 112); line([212, 40, 262, 76, 244, 90, 300, 130], 9); }
-    }
-    face.material.map.needsUpdate = true;
-  }
 
-  /* ---------- великан: торс, голова, руки ---------- */
-  function makeGiant() {
-    bodyMat = titan(0x0a0d1f); handMat = titan(0x1b2140);
-    giant = new THREE.Group(); scene.add(giant);
-    var pts = [[.05, -4.2], [1.05, -4.0], [1.15, -2.6], [1.4, -1.2], [1.95, .15], [2.02, .62], [1.6, .98], [.75, 1.28], [.46, 1.5], [.44, 1.9]].map(function (p) { return new THREE.Vector2(p[0], p[1]); });
-    var torso = new THREE.Mesh(new THREE.LatheGeometry(pts, 48), bodyMat); torso.scale.z = .5; torso.position.z = -2.9; giant.add(torso);
-    head = new THREE.Group(); head.position.set(0, 2.38, -2.55); giant.add(head);
-    var skull = new THREE.Mesh(new THREE.SphereGeometry(.88, 48, 36), bodyMat); skull.scale.set(1, 1.08, .92); head.add(skull);
-    faceCv = document.createElement("canvas"); faceCv.width = faceCv.height = 512;
-    faceMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(faceCv), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-    face = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 1.42), faceMat); face.position.set(0, -.02, .9); head.add(face);
-    aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0x3d8bff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .5 }));
-    aura.position.set(0, 2.3, -3.8); aura.scale.set(7.5, 6.5, 1); giant.add(aura);
-    drawFace("calm");
+  /* ---------- декорации: дымное небо, свет, угли ---------- */
+  function makeBackground() {
+    bg = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+      depthTest: true, depthWrite: false,
+      uniforms: { uTop: { value: new THREE.Color(MOOD.calm.top) }, uLow: { value: new THREE.Color(MOOD.calm.low) }, uGlow: { value: new THREE.Color(MOOD.calm.glow) }, uT: { value: 0 }, uA: { value: 1.7 } },
+      vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.99999, 1.0); }",
+      fragmentShader: "uniform vec3 uTop, uLow, uGlow; uniform float uT, uA; varying vec2 vUv;\n" +
+        "float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }\n" +
+        "float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }\n" +
+        "float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a*n(p); p = p*2.03 + 7.1; a *= 0.5; } return s; }\n" +
+        "void main(){ vec2 p = (vUv - vec2(0.5, 0.62))*vec2(uA, 1.0); float d = length(p);\n" +
+        " float s = fbm(vec2(p.x*2.2 + uT*0.025, p.y*2.6 - uT*0.05) + fbm(p*3.0 - uT*0.02));\n" +
+        " vec3 c = mix(uLow, uTop, smoothstep(0.0, 0.9, vUv.y));\n" +
+        " c += uGlow*exp(-d*d*3.4)*(0.22 + 1.0*s*s) + uGlow*0.2*smoothstep(0.45, 0.85, s)*(1.0 - smoothstep(0.2, 1.1, d));\n" +
+        " c *= 1.0 - 0.45*smoothstep(0.5, 1.15, length((vUv-0.5)*vec2(1.15,1.0)));\n" +
+        " gl_FragColor = vec4(c + (h(vUv*913.0)-0.5)/255.0, 1.0); }"
+    }));
+    bg.frustumCulled = false; bg.renderOrder = 50; scene.add(bg);
   }
-  function makeHand(s) {
-    var g = new THREE.Group(), fingers = [], palm = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), handMat);
-    palm.scale.set(.37, .4, .17); palm.position.y = .2; g.add(palm);
-    var wr = new THREE.Mesh(new THREE.SphereGeometry(.23, 20, 14), handMat); wr.position.y = -.1; g.add(wr);
-    function chain(parent, lens, rad) {
-      var list = [], p = parent;
-      lens.forEach(function (len, i) {
-        var j = new THREE.Group(); if (i) j.position.y = lens[i - 1]; p.add(j);
-        var r0 = rad * (1 - i * .13), r1 = rad * (1 - (i + 1) * .13);
-        var bone = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, len, 12), handMat); bone.position.y = len / 2; j.add(bone);
-        j.add(new THREE.Mesh(new THREE.SphereGeometry(r0 * 1.09, 12, 10), handMat));
-        if (i === lens.length - 1) { var tip = new THREE.Mesh(new THREE.SphereGeometry(r1, 12, 10), handMat); tip.position.y = len; j.add(tip); }
-        list.push(j); p = j;
-      });
-      return list;
+  function makeLights() {
+    var key = new THREE.DirectionalLight(0xffeadb, 1.65); key.position.set(-4, 4.6, 5); key.target.position.set(0, -.3, -1);
+    if (heavy) {
+      key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0004; key.shadow.normalBias = .025; key.shadow.radius = 3;
+      var s = key.shadow.camera; s.left = -4.2; s.right = 4.2; s.top = 4.2; s.bottom = -4.2; s.near = 1; s.far = 20;
     }
-    [.95, 1.06, 1, .83].forEach(function (k, i) {
-      var root = new THREE.Group(); root.position.set(s * (.265 - i * .177), i === 3 ? .42 : .47, 0); root.rotation.z = -s * (.1 - i * .075); g.add(root);
-      fingers.push(chain(root, [.29 * k, .23 * k, .19 * k], .094));
+    var rimA = new THREE.DirectionalLight(MOOD.calm.light, .9), rimB = new THREE.DirectionalLight(MOOD.calm.light, .65), under = new THREE.PointLight(MOOD.calm.light, 1, 6.5, 1.6);
+    rimA.position.set(-5, 2.5, -6); rimB.position.set(5.5, .8, -4); under.position.set(0, -1.15, .55);
+    scene.add(new THREE.HemisphereLight(0x9fb2e6, 0x2c1216, .45), key, key.target, rimA, rimB, under);
+    lights = { key: key, rimA: rimA, rimB: rimB, under: under };
+  }
+  function makeEnv() {   // отражения на коже
+    var s = new THREE.Scene(), geo = new THREE.SphereGeometry(10, 32, 16), mat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      vertexShader: "varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
+      fragmentShader: "varying vec3 vP; void main(){ vec3 d = normalize(vP); vec3 c = mix(vec3(0.015,0.01,0.02), vec3(0.1,0.13,0.25), smoothstep(-0.2,0.9,d.y)); c += vec3(2.2,1.8,1.4)*pow(max(dot(d, normalize(vec3(-0.55,0.6,0.55))),0.0), 28.0); c += vec3(0.9,0.3,0.25)*pow(max(dot(d, normalize(vec3(0.85,0.1,-0.45))),0.0), 8.0); c += vec3(0.2,0.4,1.0)*pow(max(dot(d, normalize(vec3(-0.9,0.0,-0.35))),0.0), 8.0); gl_FragColor = vec4(c,1.0);\n#include <encodings_fragment>\n }"
     });
-    var tr = new THREE.Group(); tr.position.set(s * .29, .04, .05); tr.rotation.z = -s * .85; g.add(tr);
-    var thumb = chain(tr, [.3, .24], .122);
-    g.scale.setScalar(HS); scene.add(g);
-    return {
-      g: g, c: -1,
-      curl: function (c) {
-        if (Math.abs(c - this.c) < .002) return; this.c = c;
-        fingers.forEach(function (j, i) { j[0].rotation.x = c * .92 + i * .015; j[1].rotation.x = c * 1.2; j[2].rotation.x = c * .85; });
-        thumb[0].rotation.x = c * .5; thumb[0].rotation.z = s * c * .42; thumb[1].rotation.x = c * .62; thumb[1].rotation.z = s * c * .34;
-      }
-    };
+    s.add(new THREE.Mesh(geo, mat));
+    var pm = new THREE.PMREMGenerator(rn), t = pm.fromScene(s, .02); pm.dispose(); geo.dispose(); mat.dispose();
+    return t;
   }
-  function makeArm(side) {
-    function cyl(top, bot) { var m = new THREE.Mesh(new THREE.CylinderGeometry(top, bot, 1, 22), bodyMat); scene.add(m); return m; }
-    function ball(r) { var m = new THREE.Mesh(new THREE.SphereGeometry(r, 22, 16), bodyMat); scene.add(m); return m; }
-    return { side: side, upper: cyl(.34, .47), fore: cyl(.22, .34), elbow: ball(.35), shoulder: ball(.64) };
+  function makeEmbers() {   // искры и пепел, поднимающиеся снизу
+    var n = window.innerWidth < 760 ? 120 : 300, p = new Float32Array(n * 3), s = new Float32Array(n), i;
+    for (i = 0; i < n; i++) { p.set([rnd(-5.5, 5.5), rnd(0, 7), rnd(-3.5, 2.2)], i * 3); s[i] = rnd(0, 1); }
+    var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3)); g.setAttribute("aS", new THREE.BufferAttribute(s, 1));
+    embers = new THREE.Points(g, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { uT: { value: 0 }, uC: { value: new THREE.Color(MOOD.calm.light) }, uK: { value: .35 }, uPx: { value: 600 } },
+      vertexShader: "attribute float aS; uniform float uT, uPx; varying float vA; void main(){ vec3 p = position; float y = mod(p.y + uT*(0.18+0.5*aS), 7.0); p.x += sin(uT*0.7 + aS*20.0 + y)*0.18; p.y = y - 3.3; vA = smoothstep(0.0, 0.6, y)*(1.0 - smoothstep(5.0, 7.0, y))*(0.55 + 0.45*sin(uT*5.0 + aS*40.0)); vec4 mv = modelViewMatrix*vec4(p,1.0); gl_PointSize = (0.03 + 0.05*aS)*uPx/-mv.z; gl_Position = projectionMatrix*mv; }",
+      fragmentShader: "uniform vec3 uC; uniform float uK; varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.05, d)*vA*uK; gl_FragColor = vec4(mix(uC, vec3(1.0,0.85,0.6), smoothstep(0.25,0.0,d))*1.5, a); }"
+    }));
+    embers.frustumCulled = false; scene.add(embers);
   }
-  function between(m, a, b) { var d = b.clone().sub(a), L = d.length(); m.position.copy(a).addScaledVector(d, .5); m.scale.set(1, L || .001, 1); m.quaternion.setFromUnitVectors(UP, d.normalize()); }
-  function updateArm(arm, hand) {   // плечо → локоть → запястье
-    var S = V(arm.side * 1.9, .55 + giant.position.y, -2.75);
-    var W = hand.g.position.clone().add(V(0, -.14 * HS, 0).applyQuaternion(hand.g.quaternion));
-    var a = 2.55, b = 2.6, d = W.clone().sub(S), L = d.length(), s = L > (a + b) * .998 ? L / ((a + b) * .998) : 1; a *= s; b *= s;
-    var x = (a * a - b * b + L * L) / (2 * L), h = Math.sqrt(Math.max(a * a - x * x, 0)), dir = d.normalize();
-    var pole = V(arm.side, -.55, .1), perp = pole.sub(dir.clone().multiplyScalar(pole.dot(dir))).normalize();
-    var E = S.clone().addScaledVector(dir, x).addScaledVector(perp, h);
-    between(arm.upper, S, E); between(arm.fore, E, W); arm.elbow.position.copy(E); arm.shoulder.position.copy(S);
+  function makeShade() {   // тень пальцев на шаре и жар там, где они давят: «шапка» только под каждой кистью — так намного быстрее
+    var geo = new THREE.SphereGeometry(1, 56, 28, 0, Math.PI * 2, 0, 1.35);
+    shade = new THREE.Group(); scene.add(shade);
+    [0, 1].forEach(function () {
+      var a = [], b = [], i; for (i = 0; i < 16; i++) { a.push(new THREE.Vector4(0, -99, 0, .1)); b.push(new THREE.Vector4(0, -99, 0, 0)); }
+      var m = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, premultipliedAlpha: true,
+        uniforms: { uA: { value: a }, uB: { value: b }, uGlow: { value: new THREE.Color(0xff5a1e) } },
+        vertexShader: "varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }",
+        fragmentShader: "uniform vec4 uA[16]; uniform vec4 uB[16]; uniform vec3 uGlow; varying vec3 vW; void main(){ float occ = 0.0, hot = 0.0; for (int i = 0; i < 16; i++) { vec3 pa = vW - uA[i].xyz, ba = uB[i].xyz - uA[i].xyz; float h = clamp(dot(pa,ba)/max(dot(ba,ba),1e-5), 0.0, 1.0); float d = length(pa - ba*h), r = uA[i].w; occ = max(occ, 1.0 - smoothstep(r*0.6, r*2.5, d)); hot = max(hot, uB[i].w*(1.0 - smoothstep(r*0.7, r*2.0, d))); } gl_FragColor = vec4(uGlow*min(hot*3.2, 1.1), occ*0.66); }"
+      }));
+      m.renderOrder = 2; m.frustumCulled = false; shade.add(m);
+    });
+  }
+  function updateShade() {
+    var seg = titan ? titan.segments : [], dir = V(0, 0, 0);
+    shade.position.copy(globeG.position); shade.scale.copy(globeG.scale).multiplyScalar(1.027);
+    shade.children.forEach(function (m, h) {
+      var u = m.material.uniforms, i, s;
+      dir.set(0, 0, 0);
+      for (i = 0; i < 16 && (s = seg[h * 16 + i]); i++) { u.uA.value[i].set(s.a.x, s.a.y, s.a.z, s.r); u.uB.value[i].set(s.b.x, s.b.y, s.b.z, s.press); dir.add(s.a).add(s.b); }
+      m.visible = i === 16;
+      if (m.visible) m.quaternion.setFromUnitVectors(UP, dir.multiplyScalar(1 / 32).sub(shade.position).divide(shade.scale).normalize());
+    });
   }
 
-  /* ---------- позы ладоней ---------- */
-  function aim(palm, fing) {   // куда смотрит ладонь и куда направлены пальцы
-    var z = palm.clone().normalize(), y = fing.clone().sub(z.clone().multiplyScalar(fing.dot(z))).normalize(), x = V(0, 0, 0).crossVectors(y, z);
-    return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+  /* ---------- позы кистей: направление от центра шара к ладони, куда смотрят пальцы, сгиб ---------- */
+  function pose(u, f, lift, curl, spread, press, cup) {
+    return { u: V(u[0], u[1], u[2]).normalize(), f: V(f[0], f[1], f[2]).normalize(), lift: lift, curl: curl.slice(), spread: spread, press: press, cup: cup };
   }
-  function pose(p, palm, fing, c) { return { p: V(p[0], p[1], p[2]), q: aim(V(palm[0], palm[1], palm[2]), V(fing[0], fing[1], fing[2])), c: c }; }
-  var LEFT, RIGHT;
+  function mirror(p) { return pose([-p.u.x, p.u.y, p.u.z], [-p.f.x, p.f.y, p.f.z], p.lift, p.curl, p.spread, p.press, p.cup); }
+  var REST, POISED;
   function makePoses() {
-    LEFT = {
-      calm: pose([-1.2, -1.82, .3], [.1, 1, .25], [.92, .05, -.35], .14),
-      alarm: pose([-1.15, -1.68, .35], [.15, 1, .25], [.9, .1, -.35], .32),
-      deep: pose([-1.4, -1.12, .35], [.92, .32, .1], [.08, 1, -.18], .74),
-      hope: pose([-1.3, -1.95, .3], [.1, 1, .25], [.92, 0, -.35], .04)
+    REST = {
+      calm: pose([-.74, -.62, .27], [.5, .16, .85], .05, [.3, .32, .4, .48, .55], .15, 0, .35),
+      alarm: pose([-.8, -.36, .48], [.34, .52, .78], 0, [1.0, 1.35, 1.45, 1.5, 1.55], .38, .02, .6),
+      deep: pose([-.96, -.08, .27], [.14, .7, .7], -.02, [1.6, 1.7, 1.7, 1.7, 1.7], .35, .11, 1),
+      hope: pose([-.64, -.76, .12], [.62, .04, .78], .22, [.05, .08, .16, .24, .32], .6, 0, 0)
     };
-    RIGHT = {
-      calm: pose([4.3, -2.4, .2], [-.8, .2, .5], [-.45, .85, 0], .2),
-      alarm: pose([2.3, -.75, .9], [-.7, .1, .62], [-.45, .85, 0], .3),
-      deep: pose([1.4, -1.12, .35], [-.92, .32, .1], [-.08, 1, -.18], .74),
-      hope: pose([3.2, -1.35, .6], [-.6, .4, .65], [-.5, .85, 0], 0)
+    POISED = pose([.93, .2, .3], [-.25, .82, .52], .42, [.1, .22, .34, .46, .58], .55, 0, .2);   // свободная рука замерла перед ударом
+  }
+  function rest(side) {
+    if (side === "R") return REST[mood];
+    return mood === "alarm" ? POISED : mirror(REST[mood]);
+  }
+  function lerpPose(a, b, k) {
+    return {
+      u: a.u.clone().lerp(b.u, k).normalize(), f: a.f.clone().lerp(b.f, k).normalize(), lift: a.lift + (b.lift - a.lift) * k,
+      curl: a.curl.map(function (c, i) { return c + (b.curl[i] - c) * k; }), spread: a.spread + (b.spread - a.spread) * k, press: a.press + (b.press - a.press) * k, cup: a.cup + (b.cup - a.cup) * k
     };
   }
   function spotWorld(k) { return earthG.localToWorld(ll(SPOT[k][0], SPOT[k][1], 1.02)); }
-  function grabPose(k, lift) {
-    var P = spotWorld(k), n = P.clone().sub(C).normalize(), q = aim(n.clone().negate(), V(-.74, .62, 0));
-    var p = P.clone().sub(V(0, .76 * HS, .42 * HS).applyQuaternion(q)).addScaledVector(n, .12 + lift);
-    return { p: p, q: q, c: lift > .2 ? .2 : .74 };
+  /* какой рукой и с какой стороны берут страну, чтобы её было видно между пальцами */
+  var GRAB = { thailand: ["R", .12], malaysia: ["R", -.3], indonesia: ["R", -.55], philippines: ["L", -.15], hongkong: ["L", .5], korea: ["L", .3] };
+  function grabPose(k, far, lift, curl, spread, press) {
+    var side = GRAB[k][0], sx = side === "L" ? 1 : -1, n = spotWorld(k).sub(C).normalize();
+    var away = V(sx, GRAB[k][1], .2); away.addScaledVector(n, -away.dot(n)).normalize();
+    var a = .66 * far, u = n.clone().multiplyScalar(Math.cos(a)).addScaledVector(away, Math.sin(a));
+    var f = away.clone().negate().add(V(0, .3, 0)).normalize();
+    return { u: u.normalize(), f: f, lift: lift, curl: [curl * .8, curl, curl, curl * 1.05, curl * 1.1], spread: spread, press: press, cup: Math.max(0, curl) * .6 };
   }
-  function runScript(dt) {
-    if (!seg) {
-      seg = script.shift(); if (!seg) return false;
-      seg.t = 0; seg.p0 = handR.g.position.clone(); seg.q0 = handR.g.quaternion.clone(); seg.c0 = handR.c;
+  function handTarget(side, dt) {
+    var seg = cur[side], out;
+    if (!seg) { seg = cur[side] = script[side].shift() || null; if (seg) { seg.t = 0; seg.from = last[side]; } }
+    if (seg) {
+      seg.t += dt; var k = Math.min(seg.t / seg.d, 1);
+      out = lerpPose(seg.from, seg.to(), (seg.e || ease)(k));
+      if (seg.strain) strainT = Math.max(strainT, seg.strain);
+      if (seg.effort) effortT = Math.max(effortT, seg.effort);
+      if (k >= 1) { cur[side] = null; last[side] = out; if (seg.done) seg.done(); }
+    } else {
+      var r = rest(side), m = 1 - Math.exp(-dt * 2.4), bob = REDUCED ? 0 : Math.sin(T * 1.25 + (side === "L" ? 1.6 : 0)) * .022;
+      out = lerpPose(last[side], r, m); out.lift = last[side].lift + (r.lift + bob - last[side].lift) * m;
     }
-    seg.t += dt; var k = Math.min(seg.t / seg.d, 1), e = ease(k), to = seg.to();
-    handR.g.position.lerpVectors(seg.p0, to.p, e); handR.g.quaternion.copy(seg.q0).slerp(to.q, e); handR.curl(seg.c0 + (to.c - seg.c0) * e);
-    if (k >= 1) { var done = seg.done; seg = null; if (done) done(); }
-    return true;
-  }
-  function follow(hand, to, dt, rate) {
-    var k = Math.min(1, dt * rate);
-    hand.g.position.lerp(to.p, k); hand.g.quaternion.slerp(to.q, k); hand.curl(hand.c + (to.c - hand.c) * k);
+    last[side] = out;
+    return out;
   }
 
   /* ---------- мир ---------- */
@@ -210,9 +214,10 @@
     var real = window.EarthReal && window.GEO ? EarthReal.create(window.innerWidth < 700) : null;
     if (real) { earth = real.mesh; earth.visible = true; earth.material.transparent = false; earth.material.depthWrite = true; earth.userData.uni = real.uniforms; real.uniforms.uK.value = 1; real.uniforms.uSunDir.value.set(-.42, .45, .78); }
     else { earth = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 64), new THREE.MeshBasicMaterial({ color: 0x0d2b57 })); }
-    earthG.add(earth);
-    var halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0x57b6ff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .5 }));
-    halo.position.set(0, 0, -.9); halo.scale.set(3.4, 3.4, 1); globeG.add(halo); globeG.userData.halo = halo;
+    earth.renderOrder = -5;   // шар рисуется первым: всё, что он закрывает, не считается
+    earth.castShadow = true; earthG.add(earth);
+    var halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0x57b6ff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .38 }));
+    halo.position.set(0, 0, -.9); halo.scale.set(3.2, 3.2, 1); globeG.add(halo); globeG.userData.halo = halo;
     ORDER.forEach(function (k, ci) {
       var col = new THREE.Color(D.countries[k].color), grp = new THREE.Group(), fill = new THREE.MeshBasicMaterial({ color: col.clone(), transparent: true, opacity: .78, side: THREE.DoubleSide, depthWrite: false }), edge = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .6 });
       ((window.GEO && GEO.detail[k]) || []).forEach(function (ring) {
@@ -256,9 +261,9 @@
       x.fillStyle = g; x.beginPath(); x.arc(48, 48, 44, 0, 7); x.fill(); x.lineWidth = 5; x.strokeStyle = "#8a5a00"; x.stroke();
       x.fillStyle = "#6b4400"; x.font = "900 56px system-ui,sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("$", 48, 52);
     });
-    var n = window.innerWidth < 700 ? 18 : 34, i;
+    var n = window.innerWidth < 700 ? 16 : 28, i;
     for (i = 0; i < n; i++) {
-      var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+      var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xcfc6b0, transparent: true, depthWrite: false }));
       s.scale.set(.17, .17, 1); s.visible = false; scene.add(s); coins.push({ s: s, t: -i / n * 2.4, d: 1, from: V(0, 0, 0), to: V(0, 0, 0), mid: V(0, 0, 0), dir: "" });
     }
   }
@@ -270,7 +275,7 @@
     c.t = 0; c.d = rnd(1.5, 2.8);
   }
   function updateCoins(dt) {
-    var active = Math.round(coins.length * (mood === "calm" ? 1 : mood === "alarm" ? .85 : mood === "deep" ? .45 : .7));
+    var active = Math.round(coins.length * (mood === "calm" ? 1 : mood === "alarm" ? .7 : mood === "deep" ? .35 : .7));
     coins.forEach(function (c, i) {
       c.t += dt / (c.d || 1);
       if (c.t >= 1 || (c.t >= 0 && !c.dir)) { if (i < active) launch(c); else { c.s.visible = false; c.dir = ""; c.t = -Math.random(); return; } }
@@ -314,13 +319,14 @@
     var el = document.createElement("div"); el.className = "st-ring" + (good ? " good" : "");
     var small = document.createElement("small"); small.textContent = (good ? "рост · " : "ВВП · ") + D.countries[k].name;
     var big = document.createElement("b"); big.textContent = text; el.appendChild(small); el.appendChild(big);
-    var c = screen(C), r = screen(C.clone().add(V(R, 0, 0))).x - c.x, o = k === "indonesia" && box.clientWidth < 900 ? [-1.1, -1] : RING[k];   // внизу узкого экрана — подпись, ставим выше
-    el.style.top = (c.y + o[1] * r) + "px";
     box.querySelector(".st-pins").appendChild(el);
-    // не заезжаем под боковые карточки (на узком экране — за край)
-    var wide = box.clientWidth >= 900, cap = box.querySelector(".st-cap"), score = box.querySelector(".st-score"), half = el.offsetWidth / 2 + 6;
-    var min = (wide ? cap.offsetLeft + cap.offsetWidth : 0) + half, max = (wide ? score.offsetLeft : box.clientWidth) - half;
-    el.style.left = Math.max(min, Math.min(max, c.x + o[0] * r)) + "px";
+    // табло под миром: цифры не закрывают ни лицо, ни пальцы великана
+    var list = good ? ORDER.filter(function (c) { return STEPS[step].pop[c]; }) : ORDER;
+    var wide = box.clientWidth >= 900, cols = wide ? list.length : 3, n = list.indexOf(k), row = Math.floor(n / cols), rows = Math.ceil(list.length / cols);
+    var cell = Math.min((box.clientWidth - 12) / cols, 168), h = el.offsetHeight + 6, bottom = box.querySelector(wide ? ".st-line" : ".st-cap").offsetTop - 8;   // на узком экране подпись занимает низ — встаём над ней
+    el.style.width = (cell - 8) + "px";
+    el.style.left = (box.clientWidth / 2 + (n % cols - (cols - 1) / 2) * cell) + "px";
+    el.style.top = (bottom - (rows - row - .5) * h) + "px";
   }
   function updatePins() {
     var k0 = box.clientWidth < 900 ? .62 : 1;
@@ -356,7 +362,6 @@
     cap.classList.remove("go"); void cap.offsetWidth; cap.classList.add("go");
     box.querySelector(".st-fill").style.width = s.pos + "%";
     box.querySelectorAll(".st-dot").forEach(function (d, j) { d.classList.toggle("on", j === i); d.classList.toggle("done", j < i); });
-    box.querySelectorAll(".st-bg").forEach(function (b) { b.classList.toggle("on", b.classList.contains(s.mood)); });
     box.style.setProperty("--sc", MOOD[s.mood].sc);
   }
   function playButton() {
@@ -372,21 +377,38 @@
   }
   function quake(ms) { canvas.classList.add("shake"); var t = token; setTimeout(function () { if (t === token && canvas) canvas.classList.remove("shake"); }, ms); }
 
-  /* сжатие одной страны */
+  /* пальцы сомкнулись на стране */
   function hit(k, s) {
     var c = countries[k], P = spotWorld(k);
-    c.heatT = .8; c.crackT = .75; c.flash = 1; c.dent = .985; impulse = 1;
+    c.heatT = .8; c.crackT = .75; c.flash = 1; c.dent = .985; impulse = 1; kick = 1;
     wave(k, 0xff4d5e); burst(P, 0xff7a3d, 110, 1.9); sfx("crunch"); quake(380);
     if (s.pop && s.pop[k]) popText(k, s.pop[k]);
     var st = stateAt(step); shown[k] = st[k]; renderRow(k, true);
   }
 
+  /* движения рук для каждой сжимаемой страны: замах → удар → хватка → давление → отпустить */
+  function planGrabs(list, s, t) {
+    var free = { L: 0, R: 0 };   // когда рука освободится
+    list.forEach(function (k, n) {
+      var side = GRAB[k][0], other = side === "L" ? "R" : "L", wait = n * 1.15 - free[side];
+      if (wait > .05) { script[side].push({ d: wait, to: function () { return rest(side); } }); free[side] += wait; }
+      var g = function (far, lift, curl, spread, press) { return function () { return grabPose(k, far, lift, curl, spread, press); }; };
+      script[side].push({ d: .62, to: g(1.3, .62, -.22, 1, 0), effort: .35 });
+      script[side].push({ d: .3, to: g(1.02, .07, -.02, .85, 0), e: easeIn, effort: 1 });
+      script[side].push({ d: .34, to: g(1, 0, 1.7, .4, .03), e: easeOut, effort: 1, strain: .5, done: function () { if (t === token) hit(k, s); } });
+      script[side].push({ d: .85, to: g(.94, -.035, 1.75, .3, .16), effort: .9, strain: 1 });
+      script[side].push({ d: .5, to: g(1.15, .28, .35, .5, 0), effort: .2 });
+      free[side] += .62 + .3 + .34 + .85 + .5;
+    });
+  }
+
   function go(i) {
     i = Math.max(0, Math.min(STEPS.length - 1, i));
     var prevMood = mood, s = STEPS[i], j, t;
-    token++; step = i; mood = s.mood; script = []; seg = null; tweens.forEach(function (w) { if (w.done) w.done(); }); tweens = [];
+    token++; step = i; mood = s.mood; script.L = []; script.R = []; cur.L = cur.R = null; roarT = 0; tweens.forEach(function (w) { if (w.done) w.done(); }); tweens = [];
     canvas.classList.remove("shake"); box.querySelectorAll(".st-pop,.st-ring").forEach(function (p) { p.parentNode.removeChild(p); });
     t = token;
+    if (titan) titan.setMood(mood, REDUCED);
     var grabbed = {}; for (j = 0; j < i; j++) (STEPS[j].grab || []).forEach(function (k) { grabbed[k] = true; });
     ORDER.forEach(function (k) {
       var c = countries[k], was = !!grabbed[k];
@@ -396,32 +418,29 @@
     });
     caption(i);
     shown = i ? stateAt(i - 1) : {};
-    var grab = s.grab || [];
-    var now = stateAt(i);
+    var grab = s.grab || [], now = stateAt(i);
     ORDER.forEach(function (k) {
       if (grab.indexOf(k) < 0) { var changed = !!(s.set && s.set[k]); shown[k] = now[k]; renderRow(k, changed && i > 0); }
       else renderRow(k, false);
     });
-    if (mood !== prevMood) { var op = faceMat; tween(.7, function (q) { if (q < .5) op.opacity = 1 - q * 2; else { if (op.userData.m !== s.mood) { op.userData.m = s.mood; drawFace(s.mood); } op.opacity = (q - .5) * 2; } }, function () { op.userData.m = s.mood; drawFace(s.mood); op.opacity = 1; }); }
 
-    /* движения руки */
-    grab.forEach(function (k, n) {
-      script.push({ d: n ? .65 : .9, to: function () { return grabPose(k, .75); } });
-      script.push({ d: .32, to: function () { return grabPose(k, 0); }, done: function () { if (t === token) hit(k, s); } });
-      script.push({ d: .55, to: function () { return grabPose(k, -.03); } });
-      script.push({ d: .35, to: function () { return grabPose(k, .5); } });
-    });
-    if (grab.length) { var last = grab[grab.length - 1]; yawT = -(SPOT[last][1] - LON0) * Math.PI / 180 * .45; lookX = (SPOT[last][1] - LON0) / 20; }
-    else { yawT = 0; lookX = 0; }
+    if (grab.length) { planGrabs(grab, s, t); var lastK = grab[grab.length - 1]; yawT = -(SPOT[lastK][1] - LON0) * Math.PI / 180 * .45; lookK = grab[0]; if (grab.length > 1) setTimeout(function () { if (t === token) lookK = grab[1]; }, 1150); }
+    else { yawT = 0; lookK = null; }
 
     if (i === 0) { sfx("coin"); sfx("coin", .35); }
     if (mood === "alarm" && prevMood === "calm") sfx("siren");
     if (mood === "deep") {
       sfx("boom"); sfx("crunch", .5); quake(900);
+      ["L", "R"].forEach(function (side) {   // обе руки: широкий замах и общий зажим
+        var base = side === "R" ? function () { return REST.deep; } : function () { return mirror(REST.deep); };
+        script[side].push({ d: .7, to: function () { var p = lerpPose(base(), base(), 0); p.lift = .6; p.curl = [-.2, -.2, -.2, -.2, -.2]; p.spread = 1; p.press = 0; return p; }, effort: .3 });
+        script[side].push({ d: .42, to: base, e: easeIn, effort: 1, strain: 1, done: side === "L" ? function () { if (t === token) { impulse = 1.5; kick = 1.4; roarT = 2.6; sfx("crunch"); quake(500); } } : null });
+        script[side].push({ d: 3.5, to: base, effort: .8, strain: .9 });
+      });
       setTimeout(function () {
-        if (t !== token) return; sfx("crunch"); quake(500); impulse = 1.4;
+        if (t !== token) return;
         ORDER.forEach(function (k, n) { setTimeout(function () { if (t !== token) return; countries[k].flash = 1; wave(k, 0xff2335); burst(spotWorld(k), 0xff5a2a, 60, 1.5); ringText(k, s.pop[k]); }, n * 260); });
-      }, REDUCED ? 0 : 1100);
+      }, REDUCED ? 0 : 1150);
     }
     if (mood === "hope") {
       sfx("rise");
@@ -435,64 +454,90 @@
   function resize() {
     if (!rn || !box) return;
     var w = box.clientWidth, h = box.clientHeight; if (!w || !h) return;
+    rn.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25, 1360 / w) * quality);
     rn.setSize(w, h, false); cam.aspect = w / h;
+    if (composer) { composer.setPixelRatio(rn.getPixelRatio()); composer.setSize(w, h); bloom.setSize(w * rn.getPixelRatio() * .5, h * rn.getPixelRatio() * .5); }   // свечение размытое — ему хватает четверти пикселей
     // на узком экране расширяем обзор по ширине и поднимаем сцену над подписью
     cam.fov = cam.aspect < 1.15 ? Math.min(78, 2 * Math.atan(2.1 / (6.85 * cam.aspect)) * 180 / Math.PI) : 45;
     if (w < 900) cam.setViewOffset(w, h, 0, h * .07, w, h); else cam.clearViewOffset();
     cam.updateProjectionMatrix();
+    if (bg) bg.material.uniforms.uA.value = w / h;
+    if (embers) embers.material.uniforms.uPx.value = h * rn.getPixelRatio();
+  }
+  function lighten() {   // слабый компьютер: по шагам упрощаем картинку, чтобы движения оставались плавными
+    level++;
+    if (level === 1) quality = .82;                                   // чуть меньше пикселей
+    else if (level === 2) composer = null;                            // без свечения
+    else { quality = .72; heavy = false; lights.key.castShadow = false; }   // без теней
+    resize(); fps = level < 3 ? { n: 0, t: 0 } : null;
   }
   function frame() {
     if (!alive) return;
     raf = requestAnimationFrame(frame);
     var now = performance.now(), dt = Math.min((now - lastT) / 1000, .1); lastT = now; T += dt;
-    var M = MOOD[mood], i;
+    var M = MOOD[mood], i, k = Math.min(1, dt * 1.8), col = new THREE.Color();
     for (i = tweens.length - 1; i >= 0; i--) { var w = tweens[i]; w.t += dt; var q = Math.min(w.t / w.d, 1); w.fn(q); if (q >= 1) { tweens.splice(i, 1); if (w.done) w.done(); } }
+    if (fps && !document.hidden) { fps.n++; if (fps.n > 20) { fps.t += dt; if (fps.n === 70) { if (fps.t / 50 > .038) lighten(); else fps = null; } } }
+    if (heavy) rn.shadowMap.needsUpdate = (++frameNo & 1) === 1;   // тени обновляются через кадр
 
-    // великан: поднимается, дышит и смотрит на ту страну, которую сжимает
-    giant.position.y = damp(giant.position.y, M.gy, 2.2, dt);
-    var breath = REDUCED ? 1 : 1 + Math.sin(T * 1.7) * .008; giant.scale.set(breath, breath, 1);
-    head.rotation.y = damp(head.rotation.y, lookX * .16, 2.5, dt); head.rotation.x = damp(head.rotation.x, mood === "calm" ? .05 : .16, 2, dt);
-    head.rotation.z = REDUCED ? 0 : Math.sin(T * .9) * (mood === "deep" ? .05 : .015);
-    var rim = new THREE.Color(M.rim), pulse = mood === "deep" && !REDUCED ? 1 + .18 * Math.sin(T * 7) : 1;
-    [bodyMat, handMat].forEach(function (m) { m.uniforms.uRim.value.lerp(rim, Math.min(1, dt * 2)); m.uniforms.uK.value = damp(m.uniforms.uK.value, M.k, 2, dt) ; });
-    aura.material.color.lerp(rim, Math.min(1, dt * 2)); aura.material.opacity = damp(aura.material.opacity, mood === "calm" ? .28 : mood === "deep" ? .75 : .5, 2, dt) * pulse;
-    aura.material.opacity = Math.min(.85, aura.material.opacity);
-    face.scale.setScalar(pulse);
+    // свет, небо, угли
+    var bu = bg.material.uniforms; bu.uT.value = REDUCED ? 0 : T;
+    bu.uTop.value.lerp(col.set(M.top), k); bu.uLow.value.lerp(col.set(M.low), k); bu.uGlow.value.lerp(col.set(M.glow), k);
+    col.set(M.light); lights.rimA.color.lerp(col, k); lights.rimB.color.lerp(col, k); lights.under.color.lerp(col, k);
+    lights.under.intensity = damp(lights.under.intensity, mood === "deep" ? 1.5 + (REDUCED ? 0 : Math.sin(T * 9) * .3) : .65, 3, dt);
+    var eu = embers.material.uniforms; eu.uT.value = REDUCED ? 0 : T; eu.uC.value.lerp(col, k); eu.uK.value = damp(eu.uK.value, M.ember, 2, dt);
+    if (bloom) bloom.strength = damp(bloom.strength, M.bloom, 2, dt);
+
+    // камера: медленно плывёт, при ударе подаётся вперёд
+    var sway = REDUCED ? 0 : 1;
+    camPos.lerp(V(M.cam[0] + Math.sin(T * .21) * .24 * sway, M.cam[1] + Math.sin(T * .17) * .09 * sway, M.cam[2]), Math.min(1, dt * 1.3));
+    kick = damp(kick, 0, 3.2, dt);
+    camLook = damp(camLook, M.look, 1.4, dt);
+    cam.position.copy(camPos); cam.position.z -= kick * .22; cam.lookAt(0, camLook, 0);
 
     // мир: поворот, сплющивание в хватке, дрожь
     yaw = damp(yaw, yawT, 2.4, dt);
     earthG.quaternion.setFromAxisAngle(UP, yaw + (REDUCED ? 0 : Math.sin(T * .45) * .05)).multiply(baseQ);
-    var hits = 0; ORDER.forEach(function (k) { if (countries[k].heatT > .4) hits++; });
-    var sx = mood === "deep" ? .82 : mood === "alarm" ? 1 - hits * .012 : 1, sy = mood === "deep" ? 1.09 : mood === "alarm" ? 1 + hits * .007 : 1, sz = mood === "deep" ? .9 : 1;
+    var hits = 0; ORDER.forEach(function (n) { if (countries[n].heatT > .4) hits++; });
+    var sx = mood === "deep" ? .86 : mood === "alarm" ? 1 - hits * .01 : 1, sy = mood === "deep" ? 1.07 : mood === "alarm" ? 1 + hits * .006 : 1, sz = mood === "deep" ? .92 : 1;
     squash.x = damp(squash.x, sx, 3, dt); squash.y = damp(squash.y, sy, 3, dt); squash.z = damp(squash.z, sz, 3, dt);
     impulse = damp(impulse, 0, 5, dt);
     var wob = impulse * Math.sin(T * 34) * .035;
     globeG.scale.set(R * (squash.x - impulse * .055 + wob), R * (squash.y + impulse * .03 - wob), R * squash.z);
-    var tremble = mood === "deep" && !REDUCED ? .012 : 0;
+    var tremble = mood === "deep" && !REDUCED ? .01 : 0;
     globeG.position.set(C.x + rnd(-tremble, tremble), C.y + rnd(-tremble, tremble), C.z);
-    var halo = globeG.userData.halo; halo.material.color.lerp(new THREE.Color(mood === "alarm" || mood === "deep" ? 0xff4455 : mood === "hope" ? 0x39ffb0 : 0x57b6ff), Math.min(1, dt * 2));
+    var halo = globeG.userData.halo; halo.material.color.lerp(col.set(mood === "alarm" || mood === "deep" ? 0xff4455 : mood === "hope" ? 0x39ffb0 : 0x57b6ff), Math.min(1, dt * 2));
     if (earth.userData.uni) { earth.userData.uni.uT.value = REDUCED ? 0 : T; earth.userData.uni.uTint.value.lerp(V(M.tint[0], M.tint[1], M.tint[2]), Math.min(1, dt * 1.5)); }
     var burnt = new THREE.Color(0xe0061f), white = new THREE.Color(0xffffff);
-    ORDER.forEach(function (k) {
-      var c = countries[k];
+    ORDER.forEach(function (n) {
+      var c = countries[n];
       c.heat = damp(c.heat, c.heatT, 3.5, dt); c.flash = damp(c.flash, 0, 3, dt); c.crack = damp(c.crack, c.crackT, 2.2, dt);
       c.fill.color.copy(c.base).lerp(burnt, Math.min(1, c.heat)).lerp(white, c.flash);
       c.fill.opacity = .78 + c.heat * .22;
       var d = damp(c.grp.scale.x, c.dent, 6, dt); c.grp.scale.setScalar(d);
-      c.cracks.list.forEach(function (m) { var n = m.geometry.index.count; m.geometry.setDrawRange(0, Math.floor(c.crack * n / 24) * 24); });
+      c.cracks.list.forEach(function (m) { var cnt = m.geometry.index.count; m.geometry.setDrawRange(0, Math.floor(c.crack * cnt / 24) * 24); });
       c.cracks.mat.opacity = damp(c.cracks.mat.opacity, mood === "hope" ? .22 : .95, 2, dt);
     });
     scene.updateMatrixWorld();
 
-    // ладони и предплечья
-    var left = LEFT[mood], right = RIGHT[mood], bob = REDUCED ? 0 : Math.sin(T * 1.3) * .03;
-    if (REDUCED) { script = []; seg = null; (STEPS[step].grab || []).forEach(function (k) { if (countries[k].heatT < .5) hit(k, STEPS[step]); }); }
-    follow(handL, { p: left.p.clone().add(V(0, bob, 0)), q: left.q, c: left.c + (mood === "alarm" ? hits * .045 : 0) }, REDUCED ? 1 : dt, REDUCED ? 100 : 2.6);
-    if (!runScript(dt)) follow(handR, { p: right.p.clone().add(V(0, -bob, 0)), q: right.q, c: right.c }, REDUCED ? 1 : dt, REDUCED ? 100 : 2.6);
-    updateArm(armL, handL); updateArm(armR, handR);
+    // великан и его руки
+    if (REDUCED) { script.L = []; script.R = []; cur.L = cur.R = null; last.L = rest("L"); last.R = rest("R"); (STEPS[step].grab || []).forEach(function (n) { if (countries[n].heatT < .5) hit(n, STEPS[step]); }); }
+    strainT = mood === "deep" ? .35 : 0; effortT = mood === "deep" ? .6 : 0;
+    var hands = { L: handTarget("L", dt), R: handTarget("R", dt) };
+    strain = damp(strain, strainT, 6, dt); effort = damp(effort, effortT, 5, dt); roarT = Math.max(0, roarT - dt);
+    if (titan) {
+      titan.group.position.y = damp(titan.group.position.y, GPOS[1] + M.gy, 2, dt);
+      titan.group.updateMatrixWorld();
+      var look = lookK ? spotWorld(lookK) : mood === "calm" ? null : C.clone().add(V(Math.sin(T * .6) * .5, -.2, .6));
+      titan.update(dt, {
+        T: T, center: globeG.position, radius: R, squash: V(globeG.scale.x / R, globeG.scale.y / R, globeG.scale.z / R), hands: hands, lookAt: look,
+        strain: REDUCED ? 0 : strain, effort: effort, roar: roarT > 0 ? Math.min(1, roarT) : 0, snap: REDUCED
+      });
+      updateShade();
+    }
     updateCoins(dt); updateBursts(dt); updatePins();
     if (mood === "deep" && !REDUCED && Math.random() < dt * 3) burst(spotWorld(ORDER[Math.floor(Math.random() * 6)]), 0xff6a2a, 16, .7);
-    rn.render(scene, cam);
+    if (composer) composer.render(); else rn.render(scene, cam);
   }
 
   /* ---------- разметка ---------- */
@@ -504,8 +549,7 @@
     var years = [["1996", 4], ["1997", 22], ["1998", 80], ["1999", 96]].map(function (y) { return '<span class="st-yl" style="left:' + y[1] + '%">' + y[0] + '</span>'; }).join("");
     var dots = STEPS.map(function (s, i) { return '<button class="st-dot ' + s.mood + '" data-i="' + i + '" style="left:' + s.pos + '%" title="' + s.date + ' — ' + s.title + '" aria-label="' + s.date + ' — ' + s.title + '"></button>'; }).join("");
     var pins = ORDER.map(function (k) { return '<span class="st-pin" data-k="' + k + '" style="--cc:' + D.countries[k].color + '">' + D.countries[k].name + '</span>'; }).join("");
-    return '<div class="st-bg calm"></div><div class="st-bg alarm"></div><div class="st-bg deep"></div><div class="st-bg hope"></div>' +
-      '<canvas class="st-canvas" aria-label="3D: великан-кризис сжимает мир"></canvas><div class="st-pins">' + pins + '</div>' +
+    return '<canvas class="st-canvas" aria-label="3D: великан-кризис сжимает мир"></canvas><div class="st-pins">' + pins + '</div>' +
       '<section class="st-cap" aria-live="polite"><div class="st-kick">Кризис в одной руке</div><div class="st-year"></div><div class="st-date"></div><h2></h2><p class="st-text"></p>' +
       '<p class="st-simple"><b>Простыми словами:</b> <span></span></p><div class="st-src"></div><p class="st-key">🖐 Рука — это кризис: чем сильнее сжимает, тем хуже экономике.</p></section>' +
       '<aside class="st-score"><h3>Цена валюты <small>до кризиса = 100</small></h3><ul>' + rows + '</ul></aside>' +
@@ -520,15 +564,32 @@
       UP = V(0, 1, 0); C = V(0, -.12, 0);
       var f = ll(LAT0, LON0, 1), north = ll(LAT0 + .5, LON0, 1).sub(f).normalize(), rightv = V(0, 0, 0).crossVectors(north, f).normalize();
       baseQ = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(rightv, north, f)).invert();
-      scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(45, 1, .1, 100); cam.position.set(0, .35, 6.85); cam.lookAt(0, .35, 0);
-      rn = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true }); rn.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-      var pts = [], i; for (i = 0; i < 700; i++) pts.push(V(rnd(-1, 1), rnd(-1, 1), rnd(-1, -.15)).normalize().multiplyScalar(rnd(16, 24)));
-      scene.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(pts), new THREE.PointsMaterial({ color: 0xffffff, size: .06, transparent: true, opacity: .7 })));
-      squash = V(1, 1, 1); impulse = 0; mood = "calm"; yaw = yawT = lookX = 0;
-      makeWorld(); makeGiant(); faceMat.userData.m = "calm";
-      handL = makeHand(1); handR = makeHand(-1); armL = makeArm(-1); armR = makeArm(1); makePoses(); makeCoins();
-      var l0 = LEFT.calm, r0 = RIGHT.calm; handL.g.position.copy(l0.p); handL.g.quaternion.copy(l0.q); handL.curl(l0.c); handR.g.position.copy(r0.p); handR.g.quaternion.copy(r0.q); handR.curl(r0.c);
-      giant.position.y = MOOD.calm.gy;
+      heavy = window.innerWidth >= 760;
+      scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(45, 1, .1, 100); camPos = V(MOOD.calm.cam[0], MOOD.calm.cam[1], MOOD.calm.cam[2]); camLook = MOOD.calm.look; cam.position.copy(camPos); cam.lookAt(0, camLook, 0);
+      rn = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: "high-performance" }); quality = 1; level = frameNo = 0;
+      rn.shadowMap.enabled = true; rn.shadowMap.type = THREE.PCFShadowMap; rn.shadowMap.autoUpdate = false;
+      makeBackground();
+      var pts = [], i; for (i = 0; i < 500; i++) pts.push(V(rnd(-1, 1), rnd(-1, 1), rnd(-1, -.15)).normalize().multiplyScalar(rnd(16, 24)));
+      scene.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(pts), new THREE.PointsMaterial({ color: 0xffffff, size: .06, transparent: true, opacity: .55 })));
+      squash = V(1, 1, 1); impulse = 0; mood = "calm"; yaw = yawT = 0; lookK = null; strain = effort = roarT = kick = 0;
+      makePoses(); last.L = rest("L"); last.R = rest("R");
+      makeLights(); makeWorld(); makeShade(); makeEmbers(); makeCoins();
+      titan = null;
+      if (window.Titan && window.GIANT_MESH) {
+        env = makeEnv();
+        titan = Titan.create({ scale: GS, env: env.texture });
+        titan.group.position.set(GPOS[0], GPOS[1] + MOOD.calm.gy, GPOS[2]);
+        titan.setMood("calm", true); scene.add(titan.group);
+      }
+      composer = bloom = null;
+      if (heavy && THREE.EffectComposer && THREE.UnrealBloomPass) {
+        var target = null;
+        if (rn.capabilities.isWebGL2) { target = new THREE.WebGLMultisampleRenderTarget(4, 4, { format: THREE.RGBAFormat }); target.samples = 2; }
+        composer = new THREE.EffectComposer(rn, target || undefined);
+        composer.addPass(new THREE.RenderPass(scene, cam));
+        bloom = new THREE.UnrealBloomPass(new THREE.Vector2(512, 512), MOOD.calm.bloom, .42, .82); composer.addPass(bloom);
+      }
+      fps = { n: 0, t: 0 };
       ORDER.forEach(function (k) { countries[k].pin = box.querySelector('.st-pin[data-k="' + k + '"]'); });
       box.onclick = function (e) {
         var d = e.target.closest(".st-dot"), p = e.target.closest(".st-play");
@@ -545,9 +606,14 @@
     stop: function () {
       if (!box) return;
       alive = false; token++; clearTimeout(timer); cancelAnimationFrame(raf); window.removeEventListener("resize", resize);
+      if (titan) titan.dispose();
       if (scene) scene.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
+      if (env) { env.dispose(); env = null; }
+      if (composer) { composer.renderTarget1.dispose(); composer.renderTarget2.dispose(); }
+      if (bloom) bloom.dispose();
+      composer = bloom = titan = null;
       if (rn) { rn.dispose(); rn.forceContextLoss(); rn = null; }
-      scene = null; canvas = null; countries = {}; coins = []; bursts = []; tweens = []; script = []; seg = null;
+      scene = null; canvas = null; countries = {}; coins = []; bursts = []; tweens = []; script = { L: [], R: [] }; cur = { L: null, R: null };
       box.onclick = null; box.innerHTML = ""; box.hidden = true; box = null;
       if (window.Globe) Globe.paused = false;
     },
@@ -558,7 +624,7 @@
       if (step === STEPS.length - 1) { playing = true; go(0); return; }
       playing = !playing; schedule();
     },
-    state: function () { return { step: step, playing: playing, active: !!box, mood: mood }; },
+    state: function () { return { step: step, playing: playing, active: !!box, mood: mood, figure: !!titan, effects: !!composer }; },
     count: STEPS.length,
     stepOf: function (k) { for (var i = 0; i < STEPS.length; i++) if ((STEPS[i].grab || []).indexOf(k) >= 0) return i; return 0; }
   };

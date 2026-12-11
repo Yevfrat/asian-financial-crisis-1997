@@ -129,3 +129,12 @@ Tartib: Kirish (Yer yon tomondan, quyosh chiqishi, jamoa ma'lumoti) → Reja (da
 - O'ngda har davlat valyutasining qiymati (inqirozgacha = 100). Raqam va sanalar `data.js` dagi manbalardan (🏷 tugmasi S-raqamlarni ko'rsatadi). Gigant, qo'llar va tangalar — tushuntirish uchun obraz, ma'lumot emas.
 - Kirish: guruh **MO 34** va jamoa (`js/story.js` → `team.people`). Kim qaysi davlatni aytishini `team.members` ga yozish mumkin (ixtiyoriy).
 - Dizayn: slayd matnlari 3D ag'darilib chiqadi, kartochkalar sichqonchada ko'tariladi, bo'lim almashganda nur o'tadi, inqiroz slaydlarida davlat ustida qizil to'lqinlar.
+
+## v15 — realistik gigant
+- Sodda shakl o'rniga anatomik 3D odam: MakeHuman asosiy modeli va morflari (**CC0**, jamoat mulki; github.com/makehumancommunity/makehuman, `makehuman/data`). Skelet, barmoq bo'g'inlari, tirnoq, tish va ko'zlar bor.
+- Fayllar: `js/giant-mesh.js` (tayyor model, ≈1,6 MB), `js/titan.js` (teri, yuz, qo'llar), `js/giant.js` (sahna va harakatlar). Modelni qayta yig'ish: `py -I -X utf8 tools/build_giant_mesh.py <MakeHuman fayllari papkasi> js/giant-mesh.js` (kerakli fayllar ro'yxati skript boshida).
+- Qo'llar: har bir barmoq sharga tekkuncha egiladi; hujum — qo'l orqaga tortiladi, zarba beradi, ushlaydi, siqadi va qo'yib yuboradi. Nafas, ko'z pirpiratish, bo'kirish, kayfiyatga qarab yuz ifodasi.
+- Teri bosqichma-bosqich o'zgaradi: 1996 tinch → 1997 qizg'ish → 1998 lava yoriqlari → 1999 yashil. Yuzdagi belgi: qulayotgan grafik (1998 da «$»), 1999 da ko'tarilayotgan strelka.
+- YaIM raqamlari shar tagida bir qatorda: gigantning yuzi va qo'llarini yopmaydi.
+- Qo'shimcha CDN: Three.js r128 ning bloom (nur) fayllari (jsDelivr).
+- Kompyuter sekin bo'lsa sifat o'zi pasayadi: avval piksel soni, keyin nur, keyin soya. Taqdimotda brauzer oynasi ochiq va oldinda tursin.
