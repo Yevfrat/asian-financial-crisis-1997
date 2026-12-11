@@ -1,13 +1,14 @@
-/* Великан «Кризис»: анатомическая фигура со скелетом (js/giant-mesh.js, модель MakeHuman, CC0).
+/* Великан «Кризис»: демон в худи с капюшоном — видно только горящие глаза.
+   Тело и скелет — модель MakeHuman (CC0), одежда и когти построены по ней (js/giant-mesh.js).
    Руки управляются обратной кинематикой, каждый палец сгибается, пока не коснётся шара. */
 (function () {
   var SIDES = ["L", "R"];   // L — левая рука великана (на экране справа)
-  /* как великан выглядит в каждом настроении: от спящего бронзового гиганта до треснувшей лавой глыбы */
+  /* как демон выглядит в каждом настроении: от дремлющей тени до разъярённого пламени в глазах */
   var LOOK = {
-    calm: { skin: [.22, .128, .09], rim: [.18, .42, 1], rimK: .55, crack: 0, crackC: [1, .3, .06], sym: [.25, .6, 1], symK: .0, eye: "#0b1a33", angry: 0, closed: 1, smile: .45, jaw: 0, pitch: .05 },
-    alarm: { skin: [.078, .05, .045], rim: [1, .12, .2], rimK: .72, crack: .42, crackC: [1, .27, .05], sym: [1, .015, .02], symK: 1.7, eye: "#ff7a1a", angry: .9, closed: 0, smile: 0, jaw: .05, pitch: .03 },
-    deep: { skin: [.03, .021, .022], rim: [1, .05, .07], rimK: 1.05, crack: 1, crackC: [1, .22, .02], sym: [1, .01, .015], symK: 2.3, eye: "#ffd23a", angry: 1, closed: 0, smile: 0, jaw: .3, pitch: -.04 },
-    hope: { skin: [.21, .13, .095], rim: [.12, .95, .62], rimK: .6, crack: .12, crackC: [.1, 1, .55], sym: [.2, 1, .65], symK: .8, eye: "#7dffd0", angry: 0, closed: .28, smile: 1, jaw: 0, pitch: .02 }
+    calm:  { cloth: [.008, .011, .022], skin: [.075, .055, .055], rim: [.2, .45, 1],    rimK: .75, eye: [.18, .55, 1],  eyeK: .55, open: .26, slant: .04, flame: 0,   pitch: .09 },
+    alarm: { cloth: [.008, .004, .006], skin: [.05, .03, .03],    rim: [1, .08, .13],   rimK: .6,  eye: [1, .2, .03],   eyeK: 1,   open: .9,  slant: .17, flame: .35, pitch: .09 },
+    deep:  { cloth: [.004, .002, .003], skin: [.032, .017, .017], rim: [1, .045, .035], rimK: .85, eye: [1, .09, .005], eyeK: 1.35, open: 1.15, slant: .26, flame: 1,  pitch: .06 },
+    hope:  { cloth: [.006, .016, .014], skin: [.085, .068, .058], rim: [.12, .95, .62], rimK: .65, eye: [.2, 1, .65],   eyeK: .8,  open: .6,  slant: -.03, flame: 0,  pitch: .07 }
   };
 
   function V(x, y, z) { return new THREE.Vector3(x, y, z); }
@@ -21,36 +22,50 @@
     return new THREE.Quaternion().setFromRotationMatrix(mBasis.makeBasis(X, Y, Z));
   }
 
-  /* ---------- кожа ---------- */
-  var HEAD = "varying vec3 vRest; varying vec3 vData;\n" +
-    "uniform vec3 uSkin, uRim, uCrackColor, uSymColor; uniform float uRimK, uCrack, uSymK, uTime, uWaist, uFaceZ; uniform sampler2D uSym; uniform vec4 uFace;\n" +
-    "uniform sampler2D uNoise;\n" +
+  /* ---------- общее для кожи и ткани ---------- */
+  var NOISE = "uniform sampler2D uNoise;\n" +
     "float gNoise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f); vec2 rg = texture2D(uNoise, (i.xy + vec2(37.0,17.0)*i.z + f.xy + 0.5)/256.0).yx; return mix(rg.x, rg.y, f.z); }\n";   // объёмный шум из текстуры — в разы быстрее формул
-  var COLOR = "#include <color_fragment>\n" +
-    "float arm = smoothstep(2.7, 3.4, abs(vRest.x)); float body = max(smoothstep(uWaist+0.15, uWaist+2.7, vRest.y), arm);\n" +
-    "float diss = body*3.2 - (gNoise(vRest*3.0 + vec3(0.0,-uTime*0.3,0.0))*0.55 + gNoise(vRest*9.0 + vec3(0.0,-uTime*0.7,0.0))*0.42); if (diss < 0.0) discard;\n" +   // низ растворяется в угли
-    "float gN1 = gNoise(vRest*1.7), gN2 = gNoise(vRest*5.5+11.0), gN3 = gNoise(vRest*21.0);\n" +
-    "float ao = clamp(vData.x, 0.0, 1.0), nail = vData.y, tooth = vData.z;\n" +
-    "vec3 skin = uSkin*(0.8+0.4*gN1)*(0.9+0.2*gN3);\n" +
-    "skin = mix(skin, skin*vec3(1.18,0.86,0.8), smoothstep(0.45,0.82,gN2)*0.35);\n" +
-    "diffuseColor.rgb = mix(skin, skin*1.55+vec3(0.045,0.018,0.018), nail);\n" +
-    "diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42,0.36,0.27), tooth);\n" +
-    "diffuseColor.rgb *= 0.18 + 0.82*ao*ao;\n" +
-    "float c1 = gNoise(vRest*1.7+4.0) + 0.42*gNoise(vRest*4.3) + 0.14*gNoise(vRest*11.0);\n" +   // трещины ползут от кистей к груди
-    "float gMask = smoothstep(0.0, 0.28, uCrack*1.75 - 1.0*clamp(1.0-abs(vRest.x)/5.0,0.0,1.0) - 0.6*gNoise(vRest*0.8+9.0));\n" +
-    "float crack = (1.0-smoothstep(0.0, 0.03, abs(c1-0.78)))*gMask*(1.0-nail)*(1.0-tooth);\n" +
-    "float scorch = (1.0-smoothstep(0.0, 0.17, abs(c1-0.78)))*gMask;\n" +
-    "diffuseColor.rgb *= 1.0 - 0.65*scorch;\n";
-  var ROUGH = "#include <roughnessmap_fragment>\n roughnessFactor = clamp(mix(0.5, 0.2, nail) + (gN3-0.5)*0.22 + (gN2-0.5)*0.14, 0.08, 1.0);\n";
-  var BUMP = "#include <normal_fragment_maps>\n" +
-    "{ float gH = gNoise(vRest*36.0)*0.55 + gNoise(vRest*12.0)*0.9 - scorch*1.9; vec3 gSx = dFdx(-vViewPosition), gSy = dFdy(-vViewPosition); vec3 gRa = cross(gSy, normal), gRb = cross(normal, gSx); float gDet = dot(gSx, gRa); vec3 gGrad = sign(gDet)*(dFdx(gH)*gRa + dFdy(gH)*gRb); normal = normalize(abs(gDet)*normal - 0.0072*gGrad); }\n";
-  var EMIS = "#include <emissivemap_fragment>\n" +
-    "totalEmissiveRadiance += uCrackColor*crack*2.6*(0.75+0.35*sin(uTime*2.6+c1*23.0));\n" +
-    "totalEmissiveRadiance += uCrackColor*scorch*scorch*0.09;\n" +
-    "totalEmissiveRadiance += uRim*(1.0-smoothstep(0.0,0.12,diss))*0.5*(1.0-arm);\n" +
-    "{ vec2 fuv = (vRest.xy - uFace.xy)/uFace.zw + 0.5; if (vRest.z > uFaceZ && fuv.x > 0.0 && fuv.x < 1.0 && fuv.y > 0.0 && fuv.y < 1.0) { float sym = texture2D(uSym, fuv).a*(1.0-tooth); totalEmissiveRadiance += uSymColor*sym*uSymK; diffuseColor.rgb *= 1.0-0.55*sym*min(uSymK,1.0); } }\n";
-  var OUT = "{ float fr = pow(1.0-clamp(dot(normal, normalize(vViewPosition)),0.0,1.0), 3.2); gl_FragColor.rgb += uRim*fr*uRimK*(0.25+0.75*ao); gl_FragColor.rgb *= 0.05 + 0.95*smoothstep(0.02, 0.92, body);\n" +
-    "vec3 c = gl_FragColor.rgb; c = (c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14); gl_FragColor.rgb = pow(clamp(c,0.0,1.0), vec3(1.0/2.2)); }\n";
+  var FADE = "float arm = smoothstep(2.7, 3.4, abs(vRest.x)); float body = max(smoothstep(uWaist+0.15, uWaist+2.7, vRest.y), arm);\n" +
+    "float diss = body*3.2 - (gNoise(vRest*3.0 + vec3(0.0,-uTime*0.3,0.0))*0.55 + gNoise(vRest*9.0 + vec3(0.0,-uTime*0.7,0.0))*0.42); if (diss < 0.0) discard;\n";   // низ растворяется в угли
+  var TONE = "gl_FragColor.rgb *= 0.05 + 0.95*smoothstep(0.02, 0.92, body); vec3 c = gl_FragColor.rgb; c = (c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14); gl_FragColor.rgb = pow(clamp(c,0.0,1.0), vec3(1.0/2.2));";
+  function bump(height, depth) {
+    return "#include <normal_fragment_maps>\n{ float gH = " + height + "; vec3 gSx = dFdx(-vViewPosition), gSy = dFdy(-vViewPosition); vec3 gRa = cross(gSy, normal), gRb = cross(normal, gSx); float gDet = dot(gSx, gRa); vec3 gGrad = sign(gDet)*(dFdx(gH)*gRa + dFdy(gH)*gRb); normal = normalize(abs(gDet)*normal - " + depth + "*gGrad); }\n";
+  }
+
+  /* ---------- кожа: только кисти (лица нет — под капюшоном сплошная тьма) ---------- */
+  var SKIN = {
+    head: "varying vec3 vRest; varying vec3 vData;\nuniform vec3 uSkin, uRim; uniform float uRimK, uTime, uWaist;\n" + NOISE,
+    color: "#include <color_fragment>\n" + FADE +
+      "float gN1 = gNoise(vRest*1.7), gN2 = gNoise(vRest*5.5+11.0), gN3 = gNoise(vRest*21.0);\n" +
+      "float ao = clamp(vData.x, 0.0, 1.0), nail = vData.y;\n" +
+      "vec3 skin = uSkin*(0.7+0.6*gN1)*(0.85+0.3*gN3);\n" +
+      "skin = mix(skin, skin*vec3(1.25,0.8,0.75), smoothstep(0.45,0.82,gN2)*0.45);\n" +
+      "diffuseColor.rgb = mix(skin, vec3(0.008,0.005,0.005), nail);\n" +
+      "diffuseColor.rgb *= 0.18 + 0.82*ao*ao;\n",
+    rough: "#include <roughnessmap_fragment>\n roughnessFactor = clamp(mix(0.52, 0.18, nail) + (gN3-0.5)*0.24 + (gN2-0.5)*0.16, 0.08, 1.0);\n",
+    bump: bump("gNoise(vRest*36.0)*0.55 + gNoise(vRest*12.0)*0.9", "0.0085"),
+    out: "{ float fr = pow(1.0-clamp(dot(normal, normalize(vViewPosition)),0.0,1.0), 3.4); gl_FragColor.rgb = gl_FragColor.rgb*0.85 + uRim*fr*uRimK*0.7*(0.25+0.75*ao);\n" +
+      TONE + " }\n"
+  };
+
+  /* ---------- ткань худи и когти (одна сетка: различаются по vData.y) ---------- */
+  var CLOTH = {
+    head: "varying vec3 vRest; varying vec3 vData; varying vec3 vPos;\nuniform vec3 uCloth, uRim, uEye, uEyeColor; uniform float uRimK, uEyeK, uTime, uWaist;\n" + NOISE,
+    color: "#include <color_fragment>\n" + FADE +
+      "float ao = clamp(vData.x, 0.0, 1.0), claw = step(0.75, vData.y), hem = step(0.25, vData.y)*(1.0 - claw);\n" +
+      "float gW = gNoise(vRest*34.0), gB = gNoise(vRest*2.4), gF = gNoise(vRest*8.0+5.0);\n" +
+      "vec3 cloth = uCloth*(0.65+0.7*gB)*(0.75+0.5*gW)*(0.85+0.3*gF)*(1.0 + 0.8*hem);\n" +
+      "diffuseColor.rgb = mix(cloth*(0.2+0.8*ao*ao), vec3(0.006,0.004,0.004), claw);\n",
+    rough: "#include <roughnessmap_fragment>\n roughnessFactor = mix(0.92, 0.16, claw);\n",
+    metal: "#include <metalnessmap_fragment>\n metalnessFactor = mix(0.0, 0.5, claw);\n",
+    bump: bump("(gNoise(vRest*46.0)*0.3 + gNoise(vRest*13.0)*0.4 + gNoise(vRest*4.0)*0.8)*(1.0 - claw)", "0.011"),
+    emis: "#include <emissivemap_fragment>\n" +
+      "totalEmissiveRadiance += uRim*(1.0-smoothstep(0.0,0.12,diss))*0.45*(1.0-arm);\n" +
+      "if (!gl_FrontFacing) totalEmissiveRadiance += uEyeColor*uEyeK*0.05*smoothstep(1.5, 0.35, length(vPos - uEye));\n",   // отсвет глаз внутри капюшона
+    out: "{ float fr = pow(1.0-clamp(dot(normal, normalize(vViewPosition)),0.0,1.0), 4.2);\n" +   // тонкая кромка света по силуэту
+      "if (gl_FrontFacing) gl_FragColor.rgb = gl_FragColor.rgb*0.75 + uRim*fr*uRimK*0.45*(0.2+0.8*ao); else gl_FragColor.rgb = gl_FragColor.rgb*0.04 + totalEmissiveRadiance;\n" +
+      TONE + " }\n"
+  };
 
   function noiseTexture() {   // зелёный канал — это красный со сдвигом (37, 17): так из плоской картинки получается объёмный шум
     var d = new Uint8Array(256 * 256 * 4), x, y, seed = 1234567, tex;
@@ -61,56 +76,52 @@
     return tex;
   }
 
-  function skinMaterial(U, env) {
-    var m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .45, metalness: .18, skinning: true, morphTargets: true, envMap: env, envMapIntensity: .55 });
+  function patch(m, U, parts) {
     m.onBeforeCompile = function (sh) {
       Object.keys(U).forEach(function (k) { sh.uniforms[k] = U[k]; });
-      sh.vertexShader = "attribute vec3 aData; varying vec3 vRest; varying vec3 vData;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vRest = position; vData = aData;");
-      sh.fragmentShader = HEAD + sh.fragmentShader.replace("#include <color_fragment>", COLOR).replace("#include <roughnessmap_fragment>", ROUGH)
-        .replace("#include <normal_fragment_maps>", BUMP).replace("#include <emissivemap_fragment>", EMIS).replace("#include <encodings_fragment>", OUT);
+      sh.vertexShader = "attribute vec3 aData; varying vec3 vRest; varying vec3 vData; varying vec3 vPos;\n" +
+        sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vRest = position; vData = aData;")
+          .replace("#include <skinning_vertex>", "#include <skinning_vertex>\n vPos = transformed;");
+      var f = parts.head + sh.fragmentShader.replace("#include <color_fragment>", parts.color).replace("#include <roughnessmap_fragment>", parts.rough)
+        .replace("#include <normal_fragment_maps>", parts.bump).replace("#include <encodings_fragment>", parts.out);
+      if (parts.metal) f = f.replace("#include <metalnessmap_fragment>", parts.metal);
+      if (parts.emis) f = f.replace("#include <emissivemap_fragment>", parts.emis);
+      sh.fragmentShader = f;
     };
+    m.customProgramCacheKey = function () { return parts.head; };
     return m;
   }
 
-  /* символ кризиса на лице: падающий график; в разгар кризиса — ещё и «$» на лбу */
-  function drawSymbol(cv, mood) {
-    var x = cv.getContext("2d"); x.clearRect(0, 0, 512, 640); x.strokeStyle = x.fillStyle = "#fff"; x.lineCap = "round"; x.lineJoin = "round"; x.shadowColor = "#fff"; x.shadowBlur = 14;
-    function line(p, w) { x.lineWidth = w; x.beginPath(); x.moveTo(p[0], p[1]); for (var i = 2; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.stroke(); }
-    function head(px, py, ang, s) { x.save(); x.translate(px, py); x.rotate(ang); x.beginPath(); x.moveTo(s, 0); x.lineTo(-s * .6, -s * .7); x.lineTo(-s * .6, s * .7); x.closePath(); x.fill(); x.restore(); }
-    if (mood === "hope") { line([112, 520, 190, 436, 246, 466, 262, 330, 300, 240, 398, 118], 17); head(412, 100, -.93, 40); }
-    else if (mood !== "calm") {
-      line([86, 112, 196, 218, 246, 186, 262, 336, 300, 420, 332, 398, 398, 500], 25); head(416, 524, .93, 52);
-      if (mood === "deep") { x.font = "900 118px system-ui,sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("$", 328, 112); line([120, 410, 160, 468, 150, 520], 8); line([410, 340, 430, 396], 8); }
-    }
-  }
-  function eyeTexture(color) {
+  /* ---------- горящие глаза: узкий миндаль, ядро и ореол ---------- */
+  function almondTexture() {
     var c = document.createElement("canvas"); c.width = 256; c.height = 128; var x = c.getContext("2d");
-    x.fillStyle = "#090405"; x.fillRect(0, 0, 256, 128);
-    var g = x.createRadialGradient(64, 64, 2, 64, 64, 27); g.addColorStop(0, "#fff7d6"); g.addColorStop(.35, color); g.addColorStop(.8, color); g.addColorStop(1, "rgba(0,0,0,0)");
-    x.fillStyle = g; x.beginPath(); x.arc(64, 64, 27, 0, 7); x.fill(); x.fillStyle = "rgba(0,0,0,.85)"; x.beginPath(); x.ellipse(64, 64, 3.5, 15, 0, 0, 7); x.fill();
+    x.fillStyle = x.shadowColor = "#fff"; x.shadowBlur = 20;
+    x.beginPath(); x.moveTo(30, 76); x.quadraticCurveTo(100, 20, 228, 40); x.quadraticCurveTo(168, 108, 30, 76); x.fill(); x.fill();
+    return new THREE.CanvasTexture(c);
+  }
+  function glowTexture() {
+    var c = document.createElement("canvas"); c.width = c.height = 128; var x = c.getContext("2d");
+    var g = x.createRadialGradient(64, 64, 0, 64, 64, 63); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.25, "rgba(255,255,255,.45)"); g.addColorStop(1, "rgba(255,255,255,0)");
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128);
     return new THREE.CanvasTexture(c);
   }
 
-  function create(opts) {
-    var M = window.GIANT_MESH, S = opts.scale, n = M.count, i, k;
-
-    /* ---------- геометрия ---------- */
-    var p16 = new Int16Array(bytes(M.pos)), pos = new Float32Array(n * 3);
-    for (i = 0; i < n * 3; i++) pos[i] = p16[i] * M.scale;
+  function decode(d) {
+    var n = d.count, p16 = new Int16Array(bytes(d.pos)), pos = new Float32Array(n * 3), i;
+    for (i = 0; i < n * 3; i++) pos[i] = p16[i] * d.scale;
     var geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    geo.setIndex(new THREE.BufferAttribute(new Uint16Array(bytes(M.idx)), 1));
-    geo.setAttribute("skinIndex", new THREE.BufferAttribute(Uint16Array.from(new Uint8Array(bytes(M.si))), 4));
-    geo.setAttribute("skinWeight", new THREE.BufferAttribute(new Uint8Array(bytes(M.sw)), 4, true));
-    geo.setAttribute("aData", new THREE.BufferAttribute(new Uint8Array(bytes(M.data)), 3, true));
+    geo.setIndex(new THREE.BufferAttribute(new Uint16Array(bytes(d.idx)), 1));
+    geo.setAttribute("skinIndex", new THREE.BufferAttribute(Uint16Array.from(new Uint8Array(bytes(d.si))), 4));
+    geo.setAttribute("skinWeight", new THREE.BufferAttribute(new Uint8Array(bytes(d.sw)), 4, true));
+    geo.setAttribute("aData", new THREE.BufferAttribute(new Uint8Array(bytes(d.data)), 3, true));
     geo.computeVertexNormals();
-    var names = ["angry", "closed", "smile"];
-    geo.morphTargetsRelative = true;
-    geo.morphAttributes.position = names.map(function (name) {
-      var m = M.morphs[name], id = new Uint16Array(bytes(m.i)), d = new Int16Array(bytes(m.d)), a = new Float32Array(n * 3), j, c;
-      for (j = 0; j < id.length; j++) for (c = 0; c < 3; c++) a[id[j] * 3 + c] = d[j * 3 + c] * m.s;
-      return new THREE.BufferAttribute(a, 3);
-    });
+    return geo;
+  }
+
+  function create(opts) {
+    var M = window.GIANT_MESH, S = opts.scale, k;
+    var geo = decode(M), robeGeo = decode(M.robe);
 
     /* ---------- скелет ---------- */
     var info = M.bones, bones = [], BI = {}, rest = [], localT = [];
@@ -128,26 +139,41 @@
     function chainTo(name) { var list = [], j = BI[name]; while (j >= 0) { list.unshift(j); j = info[j].p; } return list; }
     function B(name) { return bones[BI[name]]; }
 
-    var face = M.face, symCv = document.createElement("canvas"); symCv.width = 512; symCv.height = 640;
-    var symTex = new THREE.CanvasTexture(symCv);
-    var U = {
-      uSkin: { value: new THREE.Color().fromArray(LOOK.calm.skin) }, uRim: { value: new THREE.Color().fromArray(LOOK.calm.rim) }, uRimK: { value: LOOK.calm.rimK },
-      uCrack: { value: 0 }, uCrackColor: { value: new THREE.Color().fromArray(LOOK.calm.crackC) }, uSym: { value: symTex },
-      uSymColor: { value: new THREE.Color().fromArray(LOOK.calm.sym) }, uSymK: { value: 0 }, uTime: { value: 0 }, uWaist: { value: M.waist },
-      uFace: { value: new THREE.Vector4(0, (face.chin + face.top) / 2, face.half * 2.05, face.top - face.chin) }, uFaceZ: { value: face.ez - .5 }, uNoise: { value: noiseTexture() }
-    };
-    var mat = skinMaterial(U, opts.env), mesh = new THREE.SkinnedMesh(geo, mat), group = new THREE.Group();
-    mesh.add(bones[0]); mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(bones)); mesh.updateMorphTargets();
-    mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true;
-    group.add(mesh); group.scale.setScalar(S);
+    var noise = noiseTexture(), L0 = LOOK.calm;
+    function col(a) { return new THREE.Color().fromArray(a); }
+    var shared = { uRim: { value: col(L0.rim) }, uRimK: { value: L0.rimK }, uTime: { value: 0 }, uWaist: { value: M.waist }, uNoise: { value: noise } };
+    var uSkin = { value: col(L0.skin) }, uCloth = { value: col(L0.cloth) }, uEye = { value: V(0, 8.2, 1.6) }, uEyeColor = { value: col(L0.eye) }, uEyeK = { value: L0.eyeK };
+    var mat = patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .5, metalness: .12, skinning: true, envMap: opts.env, envMapIntensity: .45 }),
+      Object.assign({ uSkin: uSkin }, shared), SKIN);
+    var robeMat = patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .92, metalness: 0, skinning: true, side: THREE.DoubleSide, envMap: opts.env, envMapIntensity: .22 }),
+      Object.assign({ uCloth: uCloth, uEye: uEye, uEyeColor: uEyeColor, uEyeK: uEyeK }, shared), CLOTH);
+
+    var mesh = new THREE.SkinnedMesh(geo, mat), robe = new THREE.SkinnedMesh(robeGeo, robeMat), group = new THREE.Group();
+    mesh.add(bones[0]); mesh.updateMatrixWorld(true);
+    var skeleton = new THREE.Skeleton(bones);
+    mesh.bind(skeleton); robe.bind(skeleton, mesh.bindMatrix);
+    mesh.frustumCulled = robe.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = robe.castShadow = robe.receiveShadow = true;
+    group.add(mesh, robe); group.scale.setScalar(S);
 
     /* ---------- глаза ---------- */
-    var eyeMats = [], eyes = M.eyes.map(function (e) {
-      var m = new THREE.MeshBasicMaterial({ color: 0xffffff }), s = new THREE.Mesh(new THREE.SphereGeometry(e[3] * .97, 28, 20), m);
-      s.position.set(e[0], e[1], e[2] - .012).sub(rest[BI.head]); B("head").add(s); eyeMats.push(m); return s;
+    var almond = almondTexture(), glow = glowTexture(), plane = new THREE.PlaneGeometry(1, 1);
+    function lamp(map, w, h) {
+      var m = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+      m.scale.set(w, h, 1); m.renderOrder = 3; return m;
+    }
+    var eyes = M.eyes.map(function (e) {
+      var sx = e[0] > 0 ? 1 : -1, at = V(sx * .31, e[1] - .02, 1.68).sub(rest[BI.head]);
+      var g = new THREE.Group(); g.position.copy(at); B("head").add(g);
+      var halo = lamp(glow, 1.15, .78), body = lamp(almond, .62, .31), core = lamp(almond, .36, .17);
+      halo.position.z = -.02; core.position.set(.02, 0, .01);
+      g.add(halo, body, core);
+      var flames = [], i;
+      for (i = 0; i < 7; i++) {
+        var f = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+        f.renderOrder = 3; B("head").add(f); flames.push(f);
+      }
+      return { sx: sx, at: at, g: g, halo: halo, body: body, core: core, flames: flames };
     });
-    var eyeTex = {};
-    function setEyes(mood) { eyeTex[mood] = eyeTex[mood] || eyeTexture(LOOK[mood].eye); eyeMats.forEach(function (m) { m.map = eyeTex[mood]; m.needsUpdate = true; }); }
 
     /* ---------- кисти ---------- */
     var CURL = [1.02, 1.5, 1.05], THUMB = [.42, .62, .95], RAD = [.135, .115, .095];
@@ -218,13 +244,8 @@
     }
 
     /* ---------- настроение и поза тела ---------- */
-    var mood = "", cur = { jaw: 0, pitch: .12, angry: 0, closed: 1, smile: .4 }, look = { x: 0, y: 0 }, lean = { x: 0, y: 0 }, blink = 3, T = 0, symFade = 0, nextMood = null;
-    function setMood(m, instant) {
-      if (m === mood) return;
-      mood = m;
-      if (instant || !nextMood) { drawSymbol(symCv, m); symTex.needsUpdate = true; setEyes(m); symFade = 1; nextMood = m; }
-      else { nextMood = m; symFade = -1; }
-    }
+    var mood = "", cur = { pitch: L0.pitch, open: L0.open, slant: L0.slant, flame: 0 }, look = { x: 0, y: 0 }, lean = { x: 0, y: 0 }, blink = 3, T = 0;
+    function setMood(m) { mood = m; }
 
     /* пружина: быстро, но мягко — как живая мышца */
     function spring(o, key, target, dt, stiff, drag) {
@@ -279,8 +300,8 @@
       H.fingers.forEach(function (F, n) {
         var idle = snap ? 0 : Math.sin(T * 2.1 + n * 1.35 + H.sign) * .035 * (1 - Math.min(1, st.strain * 2));
         var want = s.c[n] + idle, c = want, lo, hi, it;
-        pointFinger(H, F, c, s.spread, F.meta >= 0 && n > 2 ? s.cup * (n - 2) * .09 : 0);
         var cup = F.meta >= 0 && n > 2 ? s.cup * (n - 2) * .09 : 0;
+        pointFinger(H, F, c, s.spread, cup);
         if (touches(F)) {
           lo = -.5; hi = want;
           for (it = 0; it < 8; it++) { c = (lo + hi) / 2; pointFinger(H, F, c, s.spread, cup); if (touches(F)) hi = c; else lo = c; }
@@ -299,19 +320,41 @@
       return seg;
     }
 
-    var spine = ["spine05", "spine04", "spine03", "spine02", "spine01"];
+    var spine = ["spine05", "spine04", "spine03", "spine02", "spine01"], headChain = chainTo("head"), tint = new THREE.Color(), white = new THREE.Color(1, 1, 1);
+    function updateEyes(dt, st, L) {
+      var snap = st.snap ? 1 : dt, wink = 0;
+      cur.open = damp(cur.open, L.open, 5, snap); cur.slant = damp(cur.slant, L.slant, 4, snap); cur.flame = damp(cur.flame, st.snap ? 0 : L.flame, 2, snap);
+      uEyeColor.value.lerp(tint.fromArray(L.eye), st.snap ? 1 : Math.min(1, dt * 3));
+      uEyeK.value = damp(uEyeK.value, L.eyeK, 3, snap);
+      if (!st.snap && (mood === "alarm" || mood === "hope")) { blink -= dt; if (blink < 0) blink = 2.2 + Math.random() * 3; if (blink < .16) wink = Math.sin(blink / .16 * Math.PI); }
+      var fire = mood === "deep" && !st.snap ? 1 + .13 * Math.sin(T * 17) + .09 * Math.sin(T * 29) : 1;
+      var power = uEyeK.value * fire + st.roar * .5, big = 1 + st.roar * .22, open = Math.max(.04, cur.open * (1 - wink * .92));
+      eyes.forEach(function (e) {
+        e.g.rotation.z = e.sx * cur.slant;
+        e.body.scale.set(e.sx * .62 * big, .31 * open * big, 1); e.core.scale.set(e.sx * .36 * big, .17 * open * big, 1);
+        e.core.position.x = e.sx * .02;
+        e.halo.scale.set(1.15 * big, .78 * Math.min(1, .35 + open) * big, 1);
+        e.body.material.color.copy(uEyeColor.value); e.body.material.opacity = Math.min(1, power);
+        e.core.material.color.copy(uEyeColor.value).lerp(white, .62); e.core.material.opacity = Math.min(1, power);
+        e.halo.material.color.copy(uEyeColor.value); e.halo.material.opacity = Math.min(1, .5 * power);
+        // язычки пламени из глаз
+        e.flames.forEach(function (f, i) {
+          var p = (T * .85 + i / 7 + (e.sx > 0 ? .07 : 0)) % 1;
+          f.visible = cur.flame > .03;
+          f.position.set(e.at.x + e.sx * (.12 + p * .42) + Math.sin(p * 7 + i) * .045, e.at.y + .03 + p * p * .62 + p * .2, e.at.z - .01);
+          var s = .38 * (1 - p) + .06; f.scale.set(s, s * 1.4, 1);
+          f.material.color.copy(uEyeColor.value); f.material.opacity = cur.flame * Math.min(1, (1 - p) * 1.15);
+        });
+      });
+    }
+
     function update(dt, st) {
       /* st: { center, radius, squash, hands: {L, R}, lookAt, strain, roar, effort, snap, T } */
       T = st.T;
       var L = LOOK[mood], k = st.snap ? 1 : Math.min(1, dt * 2.2), c = new THREE.Color();
-      U.uTime.value = T;
-      U.uSkin.value.lerp(c.fromArray(L.skin), k); U.uRim.value.lerp(c.fromArray(L.rim), k); U.uCrackColor.value.lerp(c.fromArray(L.crackC), k);
-      U.uRimK.value = damp(U.uRimK.value, L.rimK, 2.2, st.snap ? 1 : dt);
-      U.uCrack.value = st.snap ? L.crack : U.uCrack.value + Math.max(-dt * .5, Math.min(dt * .32, L.crack - U.uCrack.value));   // трещины растут на глазах
-      if (symFade < 0) { symFade += dt * 3; if (symFade >= 0) { drawSymbol(symCv, nextMood); symTex.needsUpdate = true; setEyes(nextMood); symFade = .01; } }
-      else symFade = Math.min(1, symFade + dt * 2);
-      U.uSymColor.value.fromArray(LOOK[nextMood].sym);
-      U.uSymK.value = LOOK[nextMood].symK * Math.abs(symFade) * (mood === "deep" ? 1 + .22 * Math.sin(T * 7) : 1);
+      shared.uTime.value = T;
+      uSkin.value.lerp(c.fromArray(L.skin), k); uCloth.value.lerp(c.fromArray(L.cloth), k); shared.uRim.value.lerp(c.fromArray(L.rim), k);
+      shared.uRimK.value = damp(shared.uRimK.value, L.rimK, 2.2, st.snap ? 1 : dt);
 
       /* дыхание, наклон к жертве, взгляд, рёв */
       var br = st.snap ? 0 : Math.sin(T * (mood === "deep" ? 3.4 : mood === "alarm" ? 2.3 : 1.5)), bk = mood === "deep" ? 1.8 : 1;
@@ -321,34 +364,29 @@
       cm.copy(st.center).sub(group.position).divideScalar(S); rm = st.radius / S; sq.copy(st.squash);
       if (st.lookAt) {
         var to = st.lookAt.clone().sub(group.position).divideScalar(S).sub(rest[BI.head]);
-        ty = Math.max(-.45, Math.min(.45, Math.atan2(to.x, Math.max(to.z, 1.5)) * 1.1)); tx = Math.max(-.05, Math.min(.07, -Math.atan2(to.y, Math.max(to.z, 1.5)) * .12));
+        ty = Math.max(-.4, Math.min(.4, Math.atan2(to.x, Math.max(to.z, 1.5)))); tx = Math.max(-.05, Math.min(.07, -Math.atan2(to.y, Math.max(to.z, 1.5)) * .12));
       }
-      look.y = damp(look.y, ty, 4, st.snap ? 1 : dt); look.x = damp(look.x, L.pitch + tx, 3, st.snap ? 1 : dt);
+      look.y = damp(look.y, ty, 4, st.snap ? 1 : dt); look.x = damp(look.x, L.pitch + tx - st.roar * .09, 3, st.snap ? 1 : dt);
       B("neck01").rotation.set(-lean.x * .45 + br * .008, look.y * .2, 0);
       B("neck03").rotation.set(look.x * .4, look.y * .35, 0);
       B("head").rotation.set(look.x * .6 - lean.x * .25, look.y * .45, st.snap ? 0 : Math.sin(T * .8) * (mood === "deep" ? .06 : .018));
-      cur.jaw = damp(cur.jaw, L.jaw + st.roar * .12, 6, st.snap ? 1 : dt);
-      B("jaw").rotation.x = cur.jaw + (mood === "deep" && !st.snap ? Math.sin(T * 11) * .018 : 0);
       SIDES.forEach(function (side) { var sg = side === "L" ? 1 : -1; B("clavicle." + side).rotation.set(0, 0, sg * (st.effort * .09 + br * .012 * bk)); });
       var done = {};
       SIDES.forEach(function (side) { hands[side].spineChain.forEach(function (j) { if (!done[j]) { fk(j); done[j] = 1; } }); });
+      headChain.forEach(function (j) { fk(j); });
+      uEye.value.set(0, 8.2, 1.68).sub(rest[BI.head]).applyQuaternion(wq[BI.head]).add(wp[BI.head]);
 
       var seg = 0;
       SIDES.forEach(function (side) { seg = solveHand(hands[side], st.hands[side], st, dt, st.snap, seg); });
-
-      /* веки и мимика */
-      ["angry", "closed", "smile"].forEach(function (name) { cur[name] = damp(cur[name], L[name], name === "closed" ? 5 : 3, st.snap ? 1 : dt); });
-      var wink = 0;
-      if (mood === "alarm" || mood === "hope") { blink -= dt; if (blink < 0) blink = 2.2 + Math.random() * 3; if (blink < .16) wink = Math.sin(blink / .16 * Math.PI); }
-      mesh.morphTargetInfluences[0] = cur.angry; mesh.morphTargetInfluences[1] = Math.min(1, cur.closed + wink); mesh.morphTargetInfluences[2] = cur.smile;
-      var shut = mesh.morphTargetInfluences[1];
-      eyes.forEach(function (e) { e.rotation.set(Math.max(-.2, Math.min(.3, look.x * .5)), look.y * .5, 0); });
-      eyeMats.forEach(function (m) { m.color.setScalar(1 - Math.min(.97, shut * 1.05)); });
+      updateEyes(dt, st, L);
     }
 
     return {
       group: group, mesh: mesh, segments: segs, setMood: setMood, update: update,
-      dispose: function () { geo.dispose(); mat.dispose(); symTex.dispose(); U.uNoise.value.dispose(); Object.keys(eyeTex).forEach(function (k) { eyeTex[k].dispose(); }); eyes.forEach(function (e) { e.geometry.dispose(); e.material.dispose(); }); }
+      dispose: function () {
+        geo.dispose(); robeGeo.dispose(); mat.dispose(); robeMat.dispose(); noise.dispose(); almond.dispose(); glow.dispose(); plane.dispose();
+        eyes.forEach(function (e) { [e.halo, e.body, e.core].concat(e.flames).forEach(function (o) { o.material.dispose(); }); });
+      }
     };
   }
 

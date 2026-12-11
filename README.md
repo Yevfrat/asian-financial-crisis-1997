@@ -138,3 +138,8 @@ Tartib: Kirish (Yer yon tomondan, quyosh chiqishi, jamoa ma'lumoti) → Reja (da
 - YaIM raqamlari shar tagida bir qatorda: gigantning yuzi va qo'llarini yopmaydi.
 - Qo'shimcha CDN: Three.js r128 ning bloom (nur) fayllari (jsDelivr).
 - Kompyuter sekin bo'lsa sifat o'zi pasayadi: avval piksel soni, keyin nur, keyin soya. Taqdimotda brauzer oynasi ochiq va oldinda tursin.
+
+## v16 — kapyushonli demon
+- Gigant endi kapyushonli qora xudidagi demon: yuz o'rnida zulmat, faqat ko'zlari yonadi; to'q teri va uzun qora tirnoqlar. v15 dagi yuz ifodalari, yuzdagi belgi va teri yoriqlari olib tashlandi.
+- Ko'zlar kayfiyatni ko'rsatadi: 1996 — xira ko'k tirqish (uyquda), 1997 — olovli qizil, 1998 — katta qizil ko'zlar va olov tillari, 1999 — yashil, yumshoq.
+- Xudi, kapyushon va tirnoqlar alohida fayl yuklamasdan, `tools/build_giant_mesh.py` ichida tana shaklidan va egri chiziqlardan yasaladi. `js/giant-mesh.js` ≈1 MB (oldin 1,6 MB), shuning uchun tezroq ishlaydi. MakeHuman ning yuz ifodasi fayllari endi kerak emas.
