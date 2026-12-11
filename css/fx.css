@@ -1,0 +1,105 @@
+/* Анимации слайдов (js/fx.js) */
+#fxm{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.sh .in{animation-delay:calc(var(--base,0s) + var(--d,0) * .16s)}
+
+/* ---------- переход ---------- */
+.fx-over{position:absolute;inset:0;z-index:40;pointer-events:none;overflow:hidden}
+.fx-wipe i{position:absolute;top:-5%;bottom:-5%;left:0;width:70%;transform:translateX(-170%) skewX(-16deg);animation:fx-wipe .85s cubic-bezier(.7,0,.3,1) both}
+.fx-wipe i:nth-child(1){background:linear-gradient(90deg,transparent,var(--w));animation-delay:0s}
+.fx-wipe i:nth-child(2){background:#070b1f;width:46%;animation-delay:.09s;box-shadow:0 0 40px var(--w)}
+.fx-wipe i:nth-child(3){background:var(--w);width:14%;animation-delay:.2s;opacity:.85}
+@keyframes fx-wipe{from{transform:translateX(-170%) skewX(-16deg)}to{transform:translateX(780%) skewX(-16deg)}}
+
+.fx-chap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(closest-side,#070b1fee,#070b1fcc 55%,#070b1f99);animation:fx-chap-bg 1.8s ease both}
+.fx-chap div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;animation:fx-chap 1.8s cubic-bezier(.2,.8,.2,1) both}
+.fx-chap img{width:min(220px,30vw);border-radius:14px;box-shadow:0 0 50px var(--w),0 18px 40px #000b}
+.fx-chap small{margin-top:14px;font-size:max(14px,2vh);letter-spacing:.34em;text-transform:uppercase;color:var(--w);font-weight:700}
+.fx-chap b{font-size:min(10vw,15vh);line-height:1;font-weight:900;text-shadow:0 0 44px var(--w)}
+.fx-chap span{font-size:max(16px,2.4vh);color:#b9c2e0;font-weight:600}
+@keyframes fx-chap-bg{0%{opacity:0}12%,72%{opacity:1}100%{opacity:0}}
+@keyframes fx-chap{0%{opacity:0;transform:perspective(900px) rotateY(75deg) scale(.5)}24%{opacity:1;transform:perspective(900px) rotateY(0) scale(1)}72%{opacity:1;transform:scale(1.05)}100%{opacity:0;transform:scale(1.9)}}
+
+.fx-flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,transparent 25%,#ff1f3d99);animation:fx-flash 1.5s ease-out both}
+@keyframes fx-flash{0%,18%{opacity:0}30%{opacity:1}44%{opacity:.25}56%{opacity:.85}100%{opacity:0}}
+.fx-stamp{position:absolute;left:50%;top:45%;translate:-50% -50%;font-size:min(13vw,20vh);font-weight:900;letter-spacing:.04em;color:#ff3b52;border:.09em solid #ff3b52;border-radius:.16em;padding:0 .32em;background:#12040acc;text-shadow:0 0 30px #ff1f3d;box-shadow:0 0 50px #ff1f3daa;white-space:nowrap;animation:fx-stamp 1.6s cubic-bezier(.2,.9,.3,1) both}
+@keyframes fx-stamp{0%,8%{opacity:0;transform:rotate(-22deg) scale(3.4)}24%{opacity:1;transform:rotate(-9deg) scale(.92)}30%{transform:rotate(-9deg) scale(1.04)}36%,70%{opacity:1;transform:rotate(-9deg) scale(1)}100%{opacity:0;transform:rotate(-9deg) scale(.8) translateY(-30px)}}
+
+/* ---------- заголовки ---------- */
+.fx-w{display:inline-block;white-space:nowrap}
+.fx-ch,.sh h1 em.fx-em{display:inline-block;transform-origin:50% 100%;animation:fx-letter .75s cubic-bezier(.2,1.5,.4,1) both;animation-delay:calc(var(--base,0s) + .1s + var(--n) * 28ms)}
+.sh h1 em.fx-em{animation:fx-letter .75s cubic-bezier(.2,1.5,.4,1) both,shimmer 4.5s linear infinite;animation-delay:calc(var(--base,0s) + .1s + var(--n) * 28ms),0s}
+@keyframes fx-letter{from{opacity:0;transform:perspective(500px) translateY(.55em) rotateX(-100deg) scale(1.25)}to{opacity:1;transform:none}}
+.fx-glitch{animation:fx-glitch 3.8s steps(1) infinite;animation-delay:calc(var(--base,0s) + 1s)}
+@keyframes fx-glitch{0%{text-shadow:-6px 0 #ff1f3d,6px 0 #22e0ff;transform:translateX(3px)}3%{text-shadow:5px 0 #ff1f3d,-5px 0 #22e0ff;transform:translateX(-4px) skewX(-5deg)}6%{text-shadow:-3px 0 #ff1f3d,3px 0 #22e0ff;transform:translateX(2px)}9%,100%{text-shadow:0 0 28px var(--c);transform:none}}
+
+/* ---------- «о стране»: карточки переворачиваются, цифры крутятся ---------- */
+.sh .fact.in{animation-name:fx-card;animation-timing-function:cubic-bezier(.2,1.3,.4,1)}
+@keyframes fx-card{from{opacity:0;transform:perspective(700px) rotateY(-88deg) translateX(-30px)}to{opacity:1;transform:none}}
+.fact b span{font-size:inherit}
+.fx-od{display:inline-block;height:1.15em;overflow:hidden;vertical-align:bottom}
+.fx-od>span{display:block;line-height:1.15em;animation:fx-roll 1.5s cubic-bezier(.16,.8,.2,1) both;animation-delay:var(--dl)}
+@keyframes fx-roll{from{transform:translateY(0)}to{transform:translateY(calc(var(--t) * -1.15em))}}
+.sh .lead.in{animation-name:fx-lead}
+@keyframes fx-lead{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
+
+/* ---------- пункты: выезжают, соединяются линией, выделяются по щелчку ---------- */
+.sh .points li{position:relative;cursor:pointer;transition:translate .25s,box-shadow .25s,border-color .25s,opacity .3s,scale .3s;transform-origin:0 50%}
+.sh .points li.in{animation-name:fx-point;animation-timing-function:cubic-bezier(.2,1.2,.4,1)}
+@keyframes fx-point{from{opacity:0;transform:perspective(800px) translateX(-90px) rotateY(40deg)}to{opacity:1;transform:none}}
+.sh .points li:not(:last-child)::after{content:"";position:absolute;z-index:1;left:calc(18px + .9em - 1.5px);top:calc(50% + .9em);width:3px;height:calc(100% + 1.2vh - 1.8em);background:linear-gradient(var(--c),transparent 160%);box-shadow:0 0 8px var(--c);transform-origin:top;animation:fx-link .5s ease-out both;animation-delay:calc(var(--base,0s) + var(--d,0) * .16s + .7s)}
+@keyframes fx-link{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.points i{animation:fx-num .6s cubic-bezier(.2,2,.4,1) both;animation-delay:calc(var(--base,0s) + .45s)}
+.points li:nth-child(2) i{animation-delay:calc(var(--base,0s) + .72s)}
+.points li:nth-child(3) i{animation-delay:calc(var(--base,0s) + .99s)}
+@keyframes fx-num{from{transform:scale(0) rotate(-200deg)}to{transform:none}}
+.sh .points li.spot{scale:1.05;border-color:var(--c);box-shadow:0 0 30px var(--c);background:#152257}
+.sh .points li.dim{opacity:.35;scale:.97}
+
+/* ---------- плитки и кнопка ---------- */
+.sh .tiles.in{animation-name:fx-rise}
+@keyframes fx-rise{from{opacity:0;transform:perspective(800px) translateY(50px) rotateX(35deg)}to{opacity:1;transform:none}}
+
+.fx-note{position:relative;width:min(160px,100%);height:min(8.2vh,76px);min-height:54px;margin:0 auto}
+.fx-note>div{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 8px;border-radius:8px;border:3px double #1b6b35;background:repeating-linear-gradient(45deg,#cdf2bd,#cdf2bd 7px,#bfeaae 7px,#bfeaae 14px);color:#145228;text-shadow:none}
+.fx-note em{font-style:normal;font-weight:900;font-size:min(3.4vh,26px);padding-right:6px}
+.fx-note b{flex:none;font-size:min(3.8vh,28px);line-height:1;width:1.6em;height:1.6em;border-radius:50%;background:#ffffffb0;display:flex;align-items:center;justify-content:center}
+.fx-note .keep{clip-path:polygon(0 0,var(--k) 0,calc(var(--k) - 5px) 20%,calc(var(--k) + 4px) 42%,calc(var(--k) - 4px) 64%,calc(var(--k) + 5px) 82%,var(--k) 100%,0 100%)}
+.fx-note .cut{clip-path:polygon(var(--k) 0,100% 0,100% 100%,var(--k) 100%,calc(var(--k) + 5px) 82%,calc(var(--k) - 4px) 64%,calc(var(--k) + 4px) 42%,calc(var(--k) - 5px) 20%);animation:fx-tear 1.5s cubic-bezier(.5,0,.8,.5) both;animation-delay:calc(var(--base,0s) + 1.5s)}
+@keyframes fx-tear{0%{transform:none;filter:none}25%{transform:translate(3px,-2px) rotate(2deg);filter:hue-rotate(250deg) saturate(2.4)}100%{transform:translate(18px,58px) rotate(34deg);filter:hue-rotate(250deg) saturate(2.4);opacity:0}}
+.fx-left{font-size:max(13px,1.7vh);line-height:1.2;color:#cfd7f2;font-weight:700;height:1.2em;margin-top:2px;animation:fx-fade .5s both;animation-delay:calc(var(--base,0s) + 2.5s)}
+.fx-left b{color:var(--tc)}
+@keyframes fx-fade{from{opacity:0}to{opacity:1}}
+.sh .tile .tv:has(.fx-note){flex-direction:column;justify-content:center}
+
+.sh .cta.small.in{animation:fx-rise .8s cubic-bezier(.2,.8,.2,1) both,fx-ping 2.4s ease-out infinite;animation-delay:calc(var(--base,0s) + var(--d,0) * .16s),3s}
+@keyframes fx-ping{0%{box-shadow:0 0 0 0 #ff5d6caa}70%,100%{box-shadow:0 0 0 14px #ff5d6c00}}
+
+/* ---------- диаграмма ВВП ---------- */
+.fx-chart{position:absolute;z-index:2;right:1.6vw;bottom:8px;width:min(40vw,64vh,660px);background:#070b1fd9;border:1.5px solid var(--c);border-radius:18px;padding:10px 16px 8px;box-shadow:0 16px 40px #000a,0 0 26px var(--c);animation:fx-chart .9s cubic-bezier(.2,1,.3,1) .7s both}
+@keyframes fx-chart{from{opacity:0;transform:perspective(900px) translateX(60%) rotateY(-45deg)}to{opacity:1;transform:none}}
+.fx-chart.hit{animation:fx-shake .5s ease}
+@keyframes fx-shake{20%{transform:translate(-7px,3px)}40%{transform:translate(6px,-3px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-1px)}}
+.fx-chart h4{margin:0 0 4px;font-size:max(13px,1.8vh);line-height:1.25}
+.fx-chart svg{display:block;width:100%;height:auto;overflow:visible}
+.fx-chart .zero{stroke:#8d9fe0;stroke-width:1.5;stroke-dasharray:5 4}
+.fx-chart .bar{animation:fx-bar .7s cubic-bezier(.2,1.4,.4,1) both;animation-delay:var(--dl)}
+.fx-chart .bar.pos{fill:#2fd6a6;filter:drop-shadow(0 0 5px #2fd6a699)}
+.fx-chart .bar.neg{fill:#ff4d62;filter:drop-shadow(0 0 7px #ff4d62cc)}
+.fx-chart text{text-anchor:middle;font-weight:800}
+.fx-chart .val{fill:#e9fff7;font-size:22px;animation:fx-fade .4s both;animation-delay:calc(var(--dl) + .4s)}
+.fx-chart .val.neg{fill:#ffb3bc}
+.fx-chart .lab{fill:#b9c4e6;font-size:17px;font-weight:700}
+@keyframes fx-bar{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+
+/* ---------- вступление и план ---------- */
+.s-plan .plist li.in{animation-name:fx-flip;animation-timing-function:cubic-bezier(.2,1.4,.4,1)}
+@keyframes fx-flip{from{opacity:0;transform:perspective(600px) rotateX(-95deg)}to{opacity:1;transform:none}}
+.s-plan .plist button{position:relative;overflow:hidden}
+.s-plan .plist button.on::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--cc);transform-origin:left;animation:fx-prog 4.2s linear both}
+@keyframes fx-prog{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+@media (max-width:899px){
+  .fx-chart{position:static;display:none}
+  .fx-stamp{top:30%}
+}
+@media (prefers-reduced-motion:reduce){.fx-over,#fxm{display:none}.fx-chart,.fx-chart *,.fx-note .cut,.fx-left{animation:none!important}.fx-note .cut{opacity:.15}}

@@ -93,6 +93,7 @@
     if (t.shape === "ring") vis = '<svg viewBox="0 0 100 100"><circle class="rb" cx="50" cy="50" r="42"/><circle class="rf" cx="50" cy="50" r="42"/></svg>';
     else if (t.shape === "tank") vis = '<div class="tank"><i></i></div>';
     else vis = '<div class="hbar"><i></i></div>';
+    if (t.note) vis = window.Fx.noteVis(t);   // плитка про валюту: от купюры отрывается потерянная часть
     return '<div class="tile" data-i="' + i + '" style="--tc:' + col + '"><div class="tv">' + vis + '</div><div class="tn"><span class="num">0</span>' + (t.suffix || "") + '</div><div class="tl2">' + t.label + '</div></div>';
   }
   function animTiles(c, rootEl) {

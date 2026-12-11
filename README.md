@@ -143,3 +143,13 @@ Tartib: Kirish (Yer yon tomondan, quyosh chiqishi, jamoa ma'lumoti) → Reja (da
 - Gigant endi kapyushonli qora xudidagi demon: yuz o'rnida zulmat, faqat ko'zlari yonadi; to'q teri va uzun qora tirnoqlar. v15 dagi yuz ifodalari, yuzdagi belgi va teri yoriqlari olib tashlandi.
 - Ko'zlar kayfiyatni ko'rsatadi: 1996 — xira ko'k tirqish (uyquda), 1997 — olovli qizil, 1998 — katta qizil ko'zlar va olov tillari, 1999 — yashil, yumshoq.
 - Xudi, kapyushon va tirnoqlar alohida fayl yuklamasdan, `tools/build_giant_mesh.py` ichida tana shaklidan va egri chiziqlardan yasaladi. `js/giant-mesh.js` ≈1 MB (oldin 1,6 MB), shuning uchun tezroq ishlaydi. MakeHuman ning yuz ifodasi fayllari endi kerak emas.
+
+## v17 — slayd animatsiyalari
+- **O'tishlar:** davlat boshida bayroqli «bob kartasi» (uchib kiradi, kattalashib yo'qoladi); keyingi slaydlarda davlat rangidagi diagonal parda; «inqiroz boshlanishi»da qizil chaqnash va «КРИЗИС!» muhri.
+- **Matn:** sarlavha harflari birma-bir ag'darilib tushadi (inqiroz slaydida «glitch» titraydi), raqamlar tablodek aylanadi, punktlar chiziq bilan ulanadi.
+- **Punktni bosish:** bosilgan punkt yonadi, qolganlari xiralashadi (yana bosilsa qaytadi) — tushuntirayotganda qulay.
+- **Pul yomg'iri:** davlat haqida — tilla pullar ko'tariladi, inqirozda qizil pullar yog'adi, yakunda yashil pullar sekin suzadi (har davlatning o'z belgisi).
+- **Yirtiladigan kupyura:** valyuta plitkalarida «100 → 44» — yo'qotilgan qismi yirtilib tushadi.
+- **ЯИМ diagrammasi:** «yakun» slaydida ustunlar birma-bir o'sadi, qulagan yilida diagramma silkinadi. Raqamlar `data.js` dan.
+- Fayllar: `js/fx.js`, `css/fx.css`. Telefon ekranida diagramma yashirinadi.
+- **Финал:** остался только мем «It's haram bro»; `heads.jpg` и реакции с ним удалены.

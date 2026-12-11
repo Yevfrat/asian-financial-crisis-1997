@@ -19,7 +19,7 @@
   function stageIntro(o) { var f = Globe.introFrame(); for (var k in o) f[k] = o[k]; Globe.stage(f); }
 
   var Show = {
-    hide: function () { clearInterval(timer); timer = 0; $("#showBody").innerHTML = ""; backdrop(null); },
+    hide: function () { clearInterval(timer); timer = 0; window.Fx.clear(); $("#showBody").innerHTML = ""; backdrop(null); },
 
     intro: function () {
       var t = ST.team, cols = ["#ff6b4a", "#ffb02e", "#39ffb0", "#4ab0ff", "#9a7bff", "#e04a6f"];
@@ -32,6 +32,7 @@
         '<div class="crew"><small class="in"' + d(3) + '>Команда</small><ul>' + crew + '</ul></div>' + (rows ? '<ul class="team">' + rows + '</ul>' : "") +
         '<button class="cta in" id="introStory"' + d(7) + '><span>🖐</span> Кризис за 1 минуту — в 3D</button>', "s-intro");
       $("#introStory").addEventListener("click", function () { window.AppUI.story(0); });
+      window.Fx.intro();
       stageIntro({ marks: "none", sun: true, spin: .05, lat: 14, lon: 150, dur: 2.2 });
     },
 
@@ -51,6 +52,7 @@
       function auto() { clearInterval(timer); if (!RED) timer = setInterval(function () { show((planI + 1) % 6); }, PLAN_MS); }
       Show.pick = function (k) { var i = D.order.indexOf(k); if (i >= 0) { show(i); auto(); } };
       document.querySelectorAll(".plist button").forEach(function (b) { b.addEventListener("click", function () { Show.pick(b.dataset.k); }); });
+      window.Fx.plan();
       show(0, true); auto();
     },
 
@@ -71,6 +73,7 @@
       backdrop(k);
       stageSide({ key: k, solo: true, marks: "one", drag: true, dur: 1.7 });
       Globe.alarm(step ? k : null);
+      window.Fx.slide(k, step);
     },
     pick: function () {}
   };
