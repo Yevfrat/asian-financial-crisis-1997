@@ -85,6 +85,11 @@ const SFX = {
     noise(t, 1.7, { freq: 2000, to: 60, vol: 0.75 });
   },
   whistle: t => tone(2200, t, 1.3, { to: 260, vol: 0.14, attack: 0.3 }),
+  crunch: t => {   // сжатие: глухой удар и хруст
+    tone(90, t, 0.5, { to: 34, vol: 0.75 });
+    for (let i = 0; i < 6; i++) noise(t + i * 0.035, 0.07, { type: 'bandpass', freq: 900 + Math.random() * 2200, q: 2.5, vol: 0.3 });
+  },
+  rise: t => notes(t, [60, 64, 67, 72, 76], 0.13, 0.7, { type: 'triangle', vol: 0.2 }),
   siren: t => {
     for (let i = 0; i < 2; i++) {
       tone(440, t + i * 1.1, 0.6, { type: 'sawtooth', to: 900, vol: 0.13, cutoff: 2400, attack: 0.1 });

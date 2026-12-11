@@ -212,6 +212,7 @@
       } else oc.update();
       if (!REDUCED) {
         G.arcs.forEach(function (a) { a.t = (a.t + dt * .15) % 1; a.dot.position.copy(a.curve.getPoint(a.t)); });
+        (G.waves || []).forEach(function (w) { var q = (t * .55 + w.off) % 1, s = .02 + w.big * q; w.m.scale.set(s, s, s); w.m.material.opacity = (1 - q) * .95; });
         D.order.forEach(function (k, i) { var r = G.cities[k].ring; var s = (1 + .25 * Math.sin(t * 2 + i)) * (k === G.cur && k === "hongkong" ? 1.4 : G.markScale); r.scale.set(s, s, s); });
       }
       var q = REDUCED ? 1 : Math.min(1, dt * 2.6);
@@ -321,6 +322,17 @@
   };
   G.flyHome = function (asia) {
     G.stage({ marks: asia ? "none" : "all", dist: asia ? 3.8 : 3.4, lat: asia ? 12 : 18, lon: asia ? 124 : 112, drag: true, spin: asia ? 0 : .08, dur: 1.4 });
+  };
+  /* тревога: расходящиеся красные кольца над страной */
+  G.alarm = function (k) {
+    (G.waves || []).forEach(function (w) { G.globe.remove(w.m); w.m.geometry.dispose(); w.m.material.dispose(); });
+    G.waves = [];
+    if (!k || REDUCED) return;
+    var p = G.center(k), at = ll(p.lat, p.lon, 1.02), big = k === "hongkong" ? .07 : .17;
+    for (var i = 0; i < 3; i++) {
+      var m = new THREE.Mesh(new THREE.RingGeometry(.9, 1, 64), new THREE.MeshBasicMaterial({ color: 0xff2f4f, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
+      m.position.copy(at); m.lookAt(at.clone().multiplyScalar(2)); G.globe.add(m); G.waves.push({ m: m, off: i / 3, big: big });
+    }
   };
   /* «камера к дате»: короткое приближение и возврат */
   G.nudge = function () {

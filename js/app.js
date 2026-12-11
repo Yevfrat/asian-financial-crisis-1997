@@ -56,7 +56,7 @@
   }
   function renderProgress() {
     var h = "", i, inC = st.mode === "slide" || st.mode === "country";
-    var label = st.mode === "intro" ? "Вступление" : st.mode === "plan" ? "План" : st.mode === "final" ? "Итоги" : st.mode === "game" ? "Финал" : st.mode === "globe" ? "Глобус" : D.countries[key()].name + " · " + (Math.min(st.step, 3) + 1) + "/4";
+    var label = st.mode === "intro" ? "Вступление" : st.mode === "story" ? "Хроника " + (Giant.state().step + 1) + "/" + Giant.count : st.mode === "plan" ? "План" : st.mode === "final" ? "Итоги" : st.mode === "game" ? "Финал" : st.mode === "globe" ? "Глобус" : D.countries[key()].name + " · " + (Math.min(st.step, 3) + 1) + "/4";
     for (i = 0; i < 6; i++) h += '<button class="pd' + (st.mode === "final" || (inC && i < st.ci) ? " done" : "") + (inC && i === st.ci ? " on" : "") + '" data-i="' + i + '" title="' + D.countries[D.order[i]].name + '" aria-label="' + D.countries[D.order[i]].name + '"></button>';
     h += '<button class="pd' + (st.mode === "final" ? " on" : "") + '" data-i="f" title="Итоги" aria-label="Итоги"></button>';
     $("#progress").innerHTML = '<span class="plab">' + label + '</span><span class="pds">' + h + '</span>';
@@ -244,20 +244,26 @@
         (v.alt !== undefined ? 'Другая оценка: ' + String(v.alt).replace(".", ",") + '%. ' : 'Единственная оценка в источниках. ') + chips(v.src) + '</div>';
     }).join("") + '</div><h3>Общие выводы</h3><div class="cards3">' + D.final.cards.map(function (c) { return '<div class="sol"><h4>' + c.t + '</h4><div>' + c.text + '</div><div>' + chips(c.src) + '</div></div>'; }).join("") + '</div>' +
       '<h3>Вопросы для обсуждения</h3><ol class="qs">' + D.final.questions.map(function (q) { return '<li>' + q + '</li>'; }).join("") + '</ol>' +
-      '<p><button class="btn primary" id="fGame">🎲 Финальное голосование</button> <button class="btn" id="fGlobe">🌍 К глобусу</button> <button class="btn" id="fAgain">↺ Сначала</button></p>';
+      '<p><button class="btn primary" id="fGame">🎲 Финальное голосование</button> <button class="btn" id="fStory">🖐 Хроника в 3D</button> <button class="btn" id="fGlobe">🌍 К глобусу</button> <button class="btn" id="fAgain">↺ Сначала</button></p>';
     panelBody.innerHTML = h; panelBody.scrollTop = 0; panelBody.classList.remove("fade"); void panelBody.offsetWidth; panelBody.classList.add("fade");
     panelBody.querySelectorAll(".barrow").forEach(function (b) { b.addEventListener("click", function () { var a = $("#alt-" + b.dataset.k); a.hidden = !a.hidden; }); });
-    $("#fGlobe").addEventListener("click", toGlobe); $("#fAgain").addEventListener("click", goIntro); $("#fGame").addEventListener("click", toGame);
+    $("#fGlobe").addEventListener("click", toGlobe); $("#fAgain").addEventListener("click", goIntro); $("#fGame").addEventListener("click", toGame); $("#fStory").addEventListener("click", function () { goStory(0); });
     renderProgress();
   }
 
   /* ---------- переходы: вступление → план → (о стране → кризис 1 → кризис 2 → дашборд) × 6 → итоги ---------- */
   function wide() { return window.innerWidth >= 900 && window.innerHeight >= 420; }
   function setColor(c) { document.documentElement.style.setProperty("--c", c); }
-  function leave() { Ovoz.sfx("whoosh"); if (window.Finale) Finale.stop(); if (window.Dash) Dash.unmount(); clearTimers(); disposeSim(); Charts.destroyAll(); Show.hide(); Globe.setBars(false); Globe.light(false); $("#tip").hidden = true; }
+  function sweep() { var s = $("#sweep"); if (RED || !s) return; s.classList.remove("go"); void s.offsetWidth; s.classList.add("go"); }
+  function leave() { Ovoz.sfx("whoosh"); sweep(); if (window.Giant) Giant.stop(); Globe.alarm(null); if (window.Finale) Finale.stop(); if (window.Dash) Dash.unmount(); clearTimers(); disposeSim(); Charts.destroyAll(); Show.hide(); Globe.setBars(false); Globe.light(false); $("#tip").hidden = true; }
   function nextLabel(t) { $("#btnNext").textContent = t || "Далее →"; }
   function goIntro() { leave(); setMode("intro"); setColor("#00e5ff"); Show.intro(); renderProgress(); nextLabel(); }
   function goPlan() { leave(); setMode("plan"); Show.plan(); renderProgress(); nextLabel(); }
+  /* «Кризис в одной руке»: 3D-хроника 1996–1999 */
+  function goStory(step) {
+    leave(); setMode("story"); setColor("#ff5d6c");
+    Giant.start($("#story"), { step: step || 0, onStep: function () { renderProgress(); nextLabel(Giant.state().step === Giant.count - 1 ? "К плану →" : "Далее →"); } });
+  }
   function goSlide(i, step) {
     if (i < 0 || i > 5) return;
     leave(); st.ci = i; st.step = step || 0; setMode("slide"); setColor(C().color);
@@ -280,7 +286,8 @@
   function toGame() { leave(); setMode("game"); setColor("#ffcf5a"); Finale.start(); renderProgress(); nextLabel("Сначала ↺"); }
   function toGlobe() { leave(); setMode("globe");Globe.flyHome(); setColor("#00e5ff"); renderProgress(); nextLabel(); }
   function next() {
-    if (st.mode === "intro") return goPlan();
+    if (st.mode === "intro") return goStory(0);
+    if (st.mode === "story") return Giant.next() ? undefined : goPlan();
     if (st.mode === "plan" || st.mode === "globe") return goSlide(0, 0);
     if (st.mode === "slide") return st.step < 2 ? goSlide(st.ci, st.step + 1) : goCountry(st.ci);
     if (st.mode === "country") return st.ci < 5 ? goSlide(st.ci + 1, 0) : toFinal();
@@ -289,7 +296,9 @@
     return goIntro();
   }
   function prev() {
-    if (st.mode === "plan" || st.mode === "globe") return goIntro();
+    if (st.mode === "plan") return goStory(Giant.count - 1);
+    if (st.mode === "story") return Giant.prev() ? undefined : goIntro();
+    if (st.mode === "globe") return goIntro();
     if (st.mode === "slide") return st.step > 0 ? goSlide(st.ci, st.step - 1) : (st.ci > 0 ? goCountry(st.ci - 1) : goPlan());
     if (st.mode === "country") return goSlide(st.ci, 2);
     if (st.mode === "final") return goCountry(5);
@@ -321,7 +330,7 @@
   // щелчок на любой кнопке; переходы и финал озвучены отдельно
   document.addEventListener("click", function (e) {
     var b = e.target.closest("button,a[data-sid],#cmap,#miniTl span");
-    if (b && !b.matches("#btnNext,#btnPrev,#btnGlobe,.pd,.chip,.snd,[data-a]")) Ovoz.sfx("click");
+    if (b && !b.matches("#btnNext,#btnPrev,#btnGlobe,#btnStory,.pd,.chip,.snd,[data-a]")) Ovoz.sfx("click");
   }, true);
 
   /* ---------- события ---------- */
@@ -334,6 +343,7 @@
   $("#modal").addEventListener("click", function (e) { if (e.target.id === "modal") $("#modal").hidden = true; });
   $("#btnSources").addEventListener("click", function () { openSources(); });
   $("#btnGlobe").addEventListener("click", toGlobe);
+  $("#btnStory").addEventListener("click", function () { this.blur(); goStory(0); });
   $("#btnChips").addEventListener("click", function () { body.classList.toggle("show-src"); });
   $("#progress").addEventListener("click", function (e) { var b = e.target.closest(".pd"); if (!b) return; if (b.dataset.i === "f") toFinal(); else goSlide(+b.dataset.i, 0); });
   $("#btnNext").addEventListener("click", next);
@@ -343,6 +353,7 @@
     if (e.target.matches && e.target.matches("input,select,textarea")) return;
     if (e.key === "ArrowRight") next();
     else if (e.key === "ArrowLeft") prev();
+    else if (e.key === " " && st.mode === "story" && e.target === document.body) { e.preventDefault(); Giant.toggle(); }
     else if (e.key === "Escape") { if (!$("#modal").hidden) $("#modal").hidden = true; else toGlobe(); }
     else if (/^[1-6]$/.test(e.key)) goSlide(+e.key - 1, 0);
   });
@@ -366,7 +377,7 @@
     tip.hidden = false; tip.innerHTML = '<b>' + x.name + '</b> (' + x.city + ')<br>' + D.extraNote + ' <button class="btn small" id="tipX">ок</button>';
     $("#tipX").addEventListener("click", function () { tip.hidden = true; });
   };
-  window.AppUI = { go: goCountry, fin: toFinal, glob: toGlobe, tile: tile, animTiles: animTiles, chips: chips, photo: photo, cred: cred, numFT: numFT };
-  window.__app = { st: st, toGame: toGame, goSlide: goSlide, goPlan: goPlan, goIntro: goIntro, goCountry: goCountry, next: next, prev: prev, toFinal: toFinal, toGlobe: toGlobe };
+  window.AppUI = { go: goCountry, story: goStory, fin: toFinal, glob: toGlobe, tile: tile, animTiles: animTiles, chips: chips, photo: photo, cred: cred, numFT: numFT };
+  window.__app = { st: st, goStory: goStory, toGame: toGame, goSlide: goSlide, goPlan: goPlan, goIntro: goIntro, goCountry: goCountry, next: next, prev: prev, toFinal: toFinal, toGlobe: toGlobe };
   goIntro();
 })();

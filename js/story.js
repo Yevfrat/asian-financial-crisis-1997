@@ -3,14 +3,10 @@
 window.STORY = {
   team: {
     topic: "Азиатский финансовый кризис 1997–1998 гг.",
-    name: "",   // название команды
-    group: "",  // номер группы
-    members: [
-      { who: "Участник 1", countries: ["thailand", "hongkong"] },
-      { who: "Участник 2", countries: ["indonesia", "philippines"] },
-      { who: "Участник 3", countries: ["korea"] },
-      { who: "Участник 4", countries: ["malaysia"] }
-    ]
+    group: "MO 34",   // номер группы
+    people: ["Azizbek", "Johongir", "Shoxjahon", "Eldar", "Muzaffar (Moses)"],   // команда
+    // кто о каких странах рассказывает (необязательно): { who: "Имя", countries: ["korea"] }
+    members: []
   },
   /* Финальный розыгрыш: картинки предоставлены автором презентации. Чтобы убрать картинку — удалите её строку
      (и проверьте, не названа ли она в finale.pops). destroy / peace — подпись после соответствующего выбора.

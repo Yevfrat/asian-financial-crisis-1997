@@ -92,12 +92,12 @@
     create: function (mobile) {
       var c = built || (built = build(mobile));
       function tex(cv) { var t = new THREE.CanvasTexture(cv); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t; }
-      var uni = { uDay: { value: tex(c.day) }, uNight: { value: tex(c.night) }, uInfo: { value: tex(c.info) }, uSunDir: { value: new THREE.Vector3(-.8, .5, .05) }, uK: { value: 0 }, uT: { value: 0 } };
+      var uni = { uDay: { value: tex(c.day) }, uNight: { value: tex(c.night) }, uInfo: { value: tex(c.info) }, uSunDir: { value: new THREE.Vector3(-.8, .5, .05) }, uK: { value: 0 }, uT: { value: 0 }, uTint: { value: new THREE.Vector3(1, 1, 1) } };
       var mat = new THREE.ShaderMaterial({
         uniforms: uni, transparent: true, depthWrite: false,
         vertexShader: "varying vec2 vUv; varying vec3 vN; varying vec3 vP; void main(){ vUv = uv; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position,1.0); vP = mv.xyz; gl_Position = projectionMatrix * mv; }",
         fragmentShader: [
-          "uniform sampler2D uDay; uniform sampler2D uNight; uniform sampler2D uInfo; uniform vec3 uSunDir; uniform float uK; uniform float uT;",
+          "uniform sampler2D uDay; uniform sampler2D uNight; uniform sampler2D uInfo; uniform vec3 uSunDir; uniform float uK; uniform float uT; uniform vec3 uTint;",
           "varying vec2 vUv; varying vec3 vN; varying vec3 vP;",
           "void main(){",
           "  vec3 N = normalize(vN); vec3 L = normalize(uSunDir); vec3 V = normalize(-vP);",
@@ -115,7 +115,7 @@
           "  float term = exp(-pow((ndl - 0.07) * 6.5, 2.0)); col += vec3(0.5, 0.2, 0.05) * term * (0.1 + 0.22 * cl);",
           "  float fr = pow(1.0 - max(dot(N, V), 0.0), 2.6);",
           "  col = mix(col, vec3(0.34, 0.63, 1.0) * (0.2 + 0.95 * dayA), clamp(fr * 0.72, 0.0, 1.0));",
-          "  gl_FragColor = vec4(col, uK);",
+          "  gl_FragColor = vec4(col * uTint, uK);",
           "}"
         ].join("\n")
       });

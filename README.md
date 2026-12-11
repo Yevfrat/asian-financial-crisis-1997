@@ -121,3 +121,11 @@ Tartib: Kirish (Yer yon tomondan, quyosh chiqishi, jamoa ma'lumoti) → Reja (da
 - Yakuniy o'yinda ikkita rasm qoldi: «It's haram bro» (`haram.jpg`) va bir-biriga qarab turgan ikki kalla (`heads.jpg`). Qolgan 18 tasi o'chirildi.
 - «Спасибо за внимание» ekranida ikkalasi katta va o'rtada turadi (almashinish yo'q).
 - Haski eslatmasi va boshqa reaksiya-rasmlar yo'q; Pablo endi 🪰 emoji ko'rinishida. v10–v11 dagi rasmlar haqidagi gaplar eskirgan.
+
+## v14 — «Кризис в одной руке» (3D)
+- Yangi sahna (`js/giant.js`): yuzida inqiroz belgisi (g'azabli ko'zlar va qulayotgan grafik) bo'lgan ulkan odam dunyoni kaftida ushlab, davlatlarni birin-ketin siqadi. Vaqt shkalasi 1996 → 1997 (5 bosqich) → 1998 → 1999.
+- Ochish: kirishdagi «Кризис за 1 минуту — в 3D» tugmasi, yuqoridagi 🖐 **Хроника**, yoki kirishdan keyin «Далее». Inqiroz slaydlarida «Увидеть это в 3D», yakunda «Хроника в 3D».
+- Boshqaruv: «Далее / Назад» yoki ← → — bosqichma-bosqich; shkaladagi nuqtalar; probel — pauza. Birinchi ochilganda o'zi yuradi, qo'lda bossangiz to'xtaydi.
+- O'ngda har davlat valyutasining qiymati (inqirozgacha = 100). Raqam va sanalar `data.js` dagi manbalardan (🏷 tugmasi S-raqamlarni ko'rsatadi). Gigant, qo'llar va tangalar — tushuntirish uchun obraz, ma'lumot emas.
+- Kirish: guruh **MO 34** va jamoa (`js/story.js` → `team.people`). Kim qaysi davlatni aytishini `team.members` ga yozish mumkin (ixtiyoriy).
+- Dizayn: slayd matnlari 3D ag'darilib chiqadi, kartochkalar sichqonchada ko'tariladi, bo'lim almashganda nur o'tadi, inqiroz slaydlarida davlat ustida qizil to'lqinlar.

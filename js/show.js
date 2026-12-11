@@ -22,13 +22,16 @@
     hide: function () { clearInterval(timer); timer = 0; $("#showBody").innerHTML = ""; backdrop(null); },
 
     intro: function () {
-      var t = ST.team;
-      var rows = t.members.map(function (m, i) {
-        return '<li class="in"' + d(4 + i) + '><b>' + m.who + '</b><span>' + m.countries.map(function (k) { return '<i style="--cc:' + D.countries[k].color + '">' + D.countries[k].name + '</i>'; }).join("") + '</span></li>';
+      var t = ST.team, cols = ["#ff6b4a", "#ffb02e", "#39ffb0", "#4ab0ff", "#9a7bff", "#e04a6f"];
+      var crew = (t.people || []).map(function (n, i) { return '<li class="in" style="--d:' + (3 + i * .55) + ';--pc:' + cols[i % cols.length] + '"><i>' + n.charAt(0) + '</i>' + n + '</li>'; }).join("");
+      var rows = (t.members || []).map(function (m, i) {
+        return '<li class="in"' + d(6 + i) + '><b>' + m.who + '</b><span>' + m.countries.map(function (k) { return '<i style="--cc:' + D.countries[k].color + '">' + D.countries[k].name + '</i>'; }).join("") + '</span></li>';
       }).join("");
       body('<h1 class="in"' + d(0) + '>Азиатский<br>финансовый кризис<br><em>1997–1998</em></h1>' +
-        '<div class="meta in"' + d(2) + '><div><small>Команда</small><b>' + (t.name || "—") + '</b></div><div><small>Группа</small><b>' + (t.group || "—") + '</b></div></div>' +
-        '<p class="topic in"' + d(3) + '><small>Тема</small>' + t.topic + '</p><ul class="team">' + rows + '</ul>', "s-intro");
+        '<div class="meta in"' + d(2) + '><div><small>Группа</small><b>' + (t.group || "—") + '</b></div><div><small>Тема</small><span>' + t.topic + '</span></div></div>' +
+        '<div class="crew"><small class="in"' + d(3) + '>Команда</small><ul>' + crew + '</ul></div>' + (rows ? '<ul class="team">' + rows + '</ul>' : "") +
+        '<button class="cta in" id="introStory"' + d(7) + '><span>🖐</span> Кризис за 1 минуту — в 3D</button>', "s-intro");
+      $("#introStory").addEventListener("click", function () { window.AppUI.story(0); });
       stageIntro({ marks: "none", sun: true, spin: .05, lat: 14, lon: 150, dur: 2.2 });
     },
 
@@ -61,11 +64,13 @@
           s.facts.map(function (f, i) { return '<div class="fact in"' + d(4 + i) + '><b>' + f[0] + '</b><span>' + f[1] + '</span></div>'; }).join("") + '</div><div>' + U.chips(s.src) + '</div>' + credit(k), "s-country");
       } else {
         var cr = s.crisis[step - 1]; tiles = cr.tiles;
-        body(head + '<h2 class="in"' + d(1) + '>' + cr.title + '</h2><ol class="points">' + cr.points.map(function (p, i) { return '<li class="in"' + d(2 + i * 1.6) + '><i>' + (i + 1) + '</i>' + p + '</li>'; }).join("") + '</ol><div class="tiles in"' + d(4) + '>' + tiles.map(U.tile).join("") + '</div><div>' + U.chips(cr.src) + '</div>' + credit(k), "s-country");
+        body(head + '<h2 class="in"' + d(1) + '>' + cr.title + '</h2><ol class="points">' + cr.points.map(function (p, i) { return '<li class="in"' + d(2 + i * 1.6) + '><i>' + (i + 1) + '</i>' + p + '</li>'; }).join("") + '</ol><div class="tiles in"' + d(4) + '>' + tiles.map(U.tile).join("") + '</div><button class="cta small in" id="see3d"' + d(5) + '><span>🖐</span> Увидеть это в 3D</button><div>' + U.chips(cr.src) + '</div>' + credit(k), "s-country");
+        $("#see3d").addEventListener("click", function () { U.story(step === 1 ? Giant.stepOf(k) : Giant.count - 2); });
         U.animTiles({ tiles: tiles }, $("#showBody"));
       }
       backdrop(k);
       stageSide({ key: k, solo: true, marks: "one", drag: true, dur: 1.7 });
+      Globe.alarm(step ? k : null);
     },
     pick: function () {}
   };
